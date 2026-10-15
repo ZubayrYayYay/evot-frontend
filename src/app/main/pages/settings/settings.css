@@ -1,0 +1,94 @@
+.settings-page {
+  max-width: 960px;
+  margin: auto;
+  display: grid;
+  gap: 1.5rem;
+}
+.settings-panel {
+  background: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+}
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.theme-option {
+  text-align: left;
+  padding: 1rem;
+  border: 2px solid var(--color-base-300);
+  border-radius: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+.theme-option.selected {
+  border-color: var(--color-primary);
+}
+.theme-option small {
+  opacity: 0.7;
+}
+.theme-sample {
+  display: block;
+  height: 72px;
+  border: 1px solid #b5b9c2;
+  border-radius: 0.5rem;
+  background: #f7f8fc;
+  padding: 12px;
+}
+.theme-sample span {
+  display: block;
+  background: #d1a94e;
+  height: 8px;
+  width: 45%;
+  border-radius: 3px;
+  margin: 5px;
+}
+.theme-sample span + span {
+  width: 75%;
+  background: #a5aaba;
+}
+.dark-sample {
+  background: #172238;
+}
+.system-sample {
+  background: linear-gradient(90deg, #f7f8fc 50%, #172238 50%);
+}
+.preference-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-base-300);
+}
+@media (max-width: 600px) {
+  .settings-panel {
+    padding: 1rem;
+  }
+  .theme-options {
+    grid-template-columns: 1fr;
+  }
+  .theme-option {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    column-gap: 1rem;
+  }
+  .theme-sample {
+    grid-row: span 3;
+  }
+  .preference-row {
+    align-items: flex-start;
+  }
+  .preference-row .btn {
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
+    max-width: 110px;
+  }
+}

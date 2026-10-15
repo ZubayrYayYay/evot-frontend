@@ -1,0 +1,79 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto">
+
+  <!-- Mobile Header Banner -->
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Notifikasi</h1>
+      <p class="text-[11px] text-base-content/70">Makluman sistem dan status permohonan</p>
+    </div>
+    <div class="badge badge-primary font-mono font-bold text-xs">Peti Masuk</div>
+  </div>
+
+  <!-- Operational Quick Controls Bar -->
+  <div class="flex justify-between items-center px-1">
+    <span class="text-xs font-bold text-base-content/60">Mesej Terbaharu</span>
+    <button class="link link-primary no-underline text-xs font-semibold">Tanda Semua Dibaca</button>
+  </div>
+
+  <!-- Notifications Stream List Container -->
+  <div class="space-y-3">
+
+    <!-- Item 1: Unread Priority Notification -->
+    <div class="card bg-base-100 border border-primary/30 shadow-sm rounded-xl relative overflow-hidden">
+      <!-- Unread indicator dot ripple -->
+      <div class="absolute top-3 right-3 w-2 h-2 rounded-full bg-primary animate-pulse"></div>
+
+      <div class="card-body p-4 space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🟢</span>
+          <div class="space-y-0.5">
+            <h4 class="font-black text-xs text-neutral">Permohonan Diluluskan</h4>
+            <p class="text-[9px] text-base-content/40 font-mono">Hari ini, 10:45 AM</p>
+          </div>
+        </div>
+        <p class="text-xs text-base-content/80 leading-relaxed pl-6">
+          Borang permohonan dana <span class="font-bold font-mono">APP-2026-003</span> (Pertandingan Robotik Kebangsaan) berjaya disahkan dan **DILULUSKAN** oleh Pihak Pengurusan Tertinggi.
+        </p>
+        <div class="pl-6 pt-1">
+          <span class="badge badge-sm badge-ghost font-mono text-[9px] font-semibold text-primary">VOT: V24000 • RM 4,500.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Item 2: Warning Threshold Notification -->
+    <div class="card bg-base-100 border border-base-300 shadow-sm rounded-xl">
+      <div class="card-body p-4 space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">⚠️</span>
+          <div class="space-y-0.5">
+            <h4 class="font-black text-xs text-warning-content">Amaran Siling Sub-Pool</h4>
+            <p class="text-[9px] text-base-content/40 font-mono">Semalam, 4:12 PM</p>
+          </div>
+        </div>
+        <p class="text-xs text-base-content/80 leading-relaxed pl-6">
+          Baki dana bagi baki sub-pool <span class="font-bold">Sektor Hal Ehwal Pelajar (HEP)</span> telah menyusut di bawah had siling amaran keselamatan sistem yang dikonfigurasikan.
+        </p>
+        <div class="pl-6 pt-1">
+          <span class="badge badge-sm badge-soft badge-warning font-mono text-[9px] font-bold">Baki: RM 3,100.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Item 3: Read Informational Notification -->
+    <div class="card bg-base-100 border border-base-300 shadow-sm rounded-xl opacity-70">
+      <div class="card-body p-4 space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base text-base-content/40">🔒</span>
+          <div class="space-y-0.5">
+            <h4 class="font-bold text-xs text-base-content/70">Kata Laluan Dikemaskini</h4>
+            <p class="text-[9px] text-base-content/40 font-mono">11 Jun 2026, 09:00 AM</p>
+          </div>
+        </div>
+        <p class="text-xs text-base-content/60 leading-relaxed pl-6">
+          Kata laluan keselamatan bagi ID pengguna <span class="font-mono">HOD-1105</span> telah berjaya diubah. Jika tindakan ini bukan diuruskan oleh anda, sila hubungi pentadbir sekuriti.
+        </p>
+      </div>
+    </div>
+
+  </div>
+</div>

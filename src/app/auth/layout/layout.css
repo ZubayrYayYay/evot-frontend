@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+.auth-shell {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 4rem 1rem 2rem;
+  background:
+    radial-gradient(
+      ellipse at top left,
+      color-mix(in srgb, var(--color-primary) 8%, transparent),
+      transparent 65%
+    ),
+    var(--color-base-200);
+  color: var(--color-base-content);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.auth-content {
+  width: 100%;
+  min-width: 0;
+}
+.appearance {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+}
+@media (max-width: 600px) {
+  .auth-shell {
+    padding: 4rem 0.75rem 1.5rem;
+    align-items: flex-start;
+  }
+}

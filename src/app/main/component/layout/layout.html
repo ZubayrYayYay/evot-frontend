@@ -1,0 +1,43 @@
+<div class="drawer lg:drawer-open">
+  <input id="my-drawer-4" type="checkbox" class="drawer-toggle" />
+  <div class="drawer-content bg-base-100">
+    <div class="flex lg:hidden items-center gap-3 p-4 bg-base-200">
+      <label
+        for="my-drawer-4"
+        class="btn btn-sm btn-outline"
+        [attr.aria-label]="'Open navigation' | t"
+        >{{ 'Menu' | t }}</label
+      ><span class="font-semibold flex-1">{{ 'eVOT' | t }}</span
+      ><app-theme-toggle /><app-notification-bell />
+    </div>
+    <!-- Navbar -->
+    <app-header />
+    <!-- Page content here -->
+    <div class="p-4">
+      <router-outlet />
+    </div>
+  </div>
+
+  <div class="drawer-side is-drawer-close:overflow-visible">
+    <label for="my-drawer-4" [attr.aria-label]="'close sidebar' | t" class="drawer-overlay"></label>
+    <div
+      class="flex min-h-full flex-col items-start bg-base-200 is-drawer-close:w-14 is-drawer-open:w-60"
+    >
+      <figure class="w-full p-2 py-6">
+        <img src="/images/logo.png" [alt]="'Logo' | t" />
+      </figure>
+      <!-- Sidebar content here -->
+      <ul class="menu w-full grow">
+        <!-- List item -->
+        <app-sidebar />
+      </ul>
+    </div>
+  </div>
+</div>
+
+<app-modal
+  name="logoutModal"
+  [title]="'Confirm Logout' | t"
+  description="Are you sure you want to logout?"
+  [buttons]="logoutModalButtons"
+></app-modal>

@@ -1,0 +1,380 @@
+<div class="finance-workspace">
+  <header class="heading">
+    <div>
+      <p class="eyebrow">{{ 'Finance · Perbelanjaan' | t }}</p>
+      <h1>{{ 'Expenditure register' | t }}</h1>
+      <p class="muted">
+        {{ 'Record money paid, including the activity, supplier and payment references.' | t }}
+      </p>
+    </div>
+    <div class="actions">
+      @if (auth.hasPermission('view_financial_report')) {
+        <a class="btn btn-outline" [routerLink]="reportLink">{{ 'View reports' | t }}</a>
+      }
+      @if (auth.hasPermission('create_expenditure')) {
+        <button
+          class="btn btn-primary"
+          (click)="open()"
+          [disabled]="optionsLoading() || !!optionsError()"
+        >
+          {{ 'Record payment' | t }}
+        </button>
+      }
+    </div>
+  </header>
+  @if (message()) {
+    <div role="status" class="alert alert-success">{{ message() | t }}</div>
+  }
+  @if (optionsError()) {
+    <div class="alert alert-error" role="alert">
+      {{ optionsError() | t }}
+      <button class="btn btn-sm" (click)="loadOptions()">{{ 'Retry budgets' | t }}</button>
+    </div>
+  }
+  <section class="panel">
+    <form class="filters" (ngSubmit)="page = 1; reload()">
+      <label
+        >{{ 'Financial year' | t
+        }}<input
+          class="input"
+          name="year"
+          type="number"
+          min="1901"
+          max="2155"
+          [(ngModel)]="year"
+          (change)="changeYear()"
+          [disabled]="loading()"
+          required /></label
+      ><label class="wide"
+        >{{ 'Find a payment' | t
+        }}<input
+          class="input"
+          name="search"
+          [(ngModel)]="search"
+          [placeholder]="'Activity, supplier, voucher, LO or warrant' | t" /></label
+      ><label
+        >{{ 'Status' | t
+        }}<select class="select" name="status" [(ngModel)]="status">
+          <option value="posted">{{ 'Recorded' | t }}</option>
+          <option value="voided">{{ 'Voided' | t }}</option>
+          <option value="">{{ 'All records' | t }}</option>
+        </select></label
+      ><button class="btn btn-outline" [disabled]="loading()">{{ 'Search' | t }}</button>
+    </form>
+  </section>
+  @if (loading()) {
+    <div class="panel state" role="status">{{ 'Loading payments…' | t }}</div>
+  } @else if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() | t }}<button class="btn btn-sm" (click)="reload()">{{ 'Retry' | t }}</button>
+    </div>
+  } @else {
+    <div class="records">
+      @for (entry of entries(); track entry.id) {
+        <article class="panel payment">
+          <header class="heading">
+            <div>
+              <p class="eyebrow">{{ entry.reference }}</p>
+              <h2>{{ entry.activity }}</h2>
+              <p class="muted">{{ entry.paid_on | localDate: 'd MMM yyyy' }} · {{ entry.payee }}</p>
+            </div>
+            <div>
+              <strong class="amount">{{ totalAmount(entry) | money: 'MYR' : 'RM ' }}</strong
+              ><span
+                class="badge"
+                [class.badge-error]="entry.voided_at"
+                [class.badge-success]="!entry.voided_at"
+                >{{ (entry.voided_at ? 'Voided' : 'Recorded') | t }}</span
+              >
+            </div>
+          </header>
+          <dl class="references">
+            <div>
+              <dt>{{ 'Payment voucher' | t }}</dt>
+              <dd>{{ entry.voucher_number }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Warrant / No. waran' | t }}</dt>
+              <dd>{{ entry.warrant_number || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Local order / No. LO' | t }}</dt>
+              <dd>{{ entry.lo_number || '—' }}</dd>
+            </div>
+          </dl>
+          <ul class="line-list">
+            @for (line of entry.lines; track line.id) {
+              <li>
+                <span
+                  >{{ budgetLabel(line.sector_allocation)
+                  }}<small>{{
+                    line.fund_application?.application_number || ('Direct payment' | t)
+                  }}</small></span
+                ><strong>{{ line.amount | money: 'MYR' : 'RM ' }}</strong>
+              </li>
+            }
+          </ul>
+          @if (entry.notes) {
+            <p class="notes">{{ entry.notes }}</p>
+          }
+          @if (entry.voided_at) {
+            <p class="void-note">
+              {{
+                'Voided {0} (MYT): {1}'
+                  | t
+                    : [
+                        entry.voided_at | localDate: 'd MMM yyyy, h:mm a' : '+0800',
+                        entry.void_reason,
+                      ]
+              }}
+            </p>
+          } @else if (auth.hasPermission('void_expenditure')) {
+            <button class="btn btn-sm btn-outline" (click)="openVoid(entry)">
+              {{ 'Void payment' | t }}
+            </button>
+          }
+        </article>
+      } @empty {
+        <section class="panel state">
+          <h2>{{ 'No matching payments' | t }}</h2>
+          <p class="muted">
+            {{
+              'Approved applications appear in expenditure only after their payments are recorded.'
+                | t
+            }}
+          </p>
+        </section>
+      }
+    </div>
+    <div class="pager">
+      <span>{{ '{0} payments · Page {1}' | t: [total(), page] }}</span>
+      <div class="actions">
+        <button class="btn btn-outline" (click)="go(-1)" [disabled]="page === 1">
+          {{ 'Previous' | t }}</button
+        ><button class="btn btn-outline" (click)="go(1)" [disabled]="page * 10 >= total()">
+          {{ 'Next' | t }}
+        </button>
+      </div>
+    </div>
+  }
+  <dialog
+    #editor
+    class="modal"
+    aria-labelledby="payment-title"
+    (cancel)="saving() && $event.preventDefault()"
+  >
+    <div class="modal-box">
+      <h2 id="payment-title">{{ 'Record a payment' | t }}</h2>
+      <p class="muted">
+        {{
+          'Use one entry per payment voucher. Add a line for each VOT or department covered by the payment.'
+            | t
+        }}
+      </p>
+      <form #paymentForm="ngForm" (ngSubmit)="save()">
+        <div class="form-grid">
+          <label
+            >{{ 'Payment date' | t
+            }}<input
+              class="input"
+              name="paid_on"
+              type="date"
+              [(ngModel)]="draft.paid_on"
+              required /></label
+          ><label
+            >{{ 'Supplier / Payee' | t
+            }}<input
+              class="input"
+              name="payee"
+              [(ngModel)]="draft.payee"
+              maxlength="255"
+              required /></label
+          ><label class="span-all"
+            >{{ 'Activity / Purpose' | t
+            }}<input
+              class="input"
+              name="activity"
+              [(ngModel)]="draft.activity"
+              maxlength="255"
+              required /></label
+          ><label
+            >{{ 'Payment voucher number' | t
+            }}<input
+              class="input"
+              name="voucher_number"
+              [(ngModel)]="draft.voucher_number"
+              maxlength="255"
+              required /></label
+          ><label
+            >{{ 'Warrant number (optional)' | t
+            }}<input
+              class="input"
+              name="warrant_number"
+              [(ngModel)]="draft.warrant_number"
+              maxlength="255" /></label
+          ><label
+            >{{ 'LO number (optional)' | t
+            }}<input class="input" name="lo_number" [(ngModel)]="draft.lo_number" maxlength="255"
+          /></label>
+        </div>
+        @for (line of draft.lines; track $index; let i = $index) {
+          <fieldset class="payment-line">
+            <legend>{{ 'Budget line {0}' | t: [i + 1] }}</legend>
+            <label
+              >{{ 'Department and VOT' | t
+              }}<select
+                class="select"
+                [name]="'pool' + i"
+                [(ngModel)]="line.sector_allocation_id"
+                (ngModelChange)="line.fund_application_id = ''"
+                required
+              >
+                <option value="">{{ 'Choose a budget' | t }}</option>
+                @for (a of options().allocations; track a.id) {
+                  @if (a.vot_allocation.master_fund.status === 'active') {
+                    <option [value]="a.id">{{ budgetLabel(a) }}</option>
+                  }
+                }
+              </select></label
+            ><label
+              >{{ 'Approved application' | t
+              }}<select
+                class="select"
+                [name]="'application' + i"
+                [(ngModel)]="line.fund_application_id"
+                [required]="!auth.hasPermission('direct_expenditure')"
+              >
+                <option value="">
+                  {{
+                    (auth.hasPermission('direct_expenditure')
+                      ? 'Direct payment (no application)'
+                      : 'Choose an approved application'
+                    ) | t
+                  }}
+                </option>
+                @for (a of applications(line.sector_allocation_id); track a.id) {
+                  <option [value]="a.id">{{ a.application_number }} · {{ a.title }}</option>
+                }
+              </select></label
+            ><label
+              >{{ 'Amount paid (RM)' | t
+              }}<input
+                class="input"
+                type="number"
+                step="0.01"
+                min="0.01"
+                [name]="'amount' + i"
+                [(ngModel)]="line.amount"
+                required
+            /></label>
+            @if (available(line) !== undefined) {
+              <p class="muted">
+                {{
+                  '{0}: {1}. The server checks the combined amount of all lines.'
+                    | t
+                      : [
+                          (line.fund_application_id ? 'Unpaid approved amount' : 'Available budget')
+                            | t,
+                          available(line) | money: 'MYR' : 'RM ',
+                        ]
+                }}
+              </p>
+            }
+            @if (draft.lines.length > 1) {
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost"
+                (click)="draft.lines.splice(i, 1)"
+                [disabled]="saving()"
+              >
+                {{ 'Remove line {0}' | t: [i + 1] }}
+              </button>
+            }
+          </fieldset>
+        }
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="addLine()"
+          [disabled]="saving() || draft.lines?.length >= 50"
+        >
+          {{ 'Add another budget line' | t }}</button
+        ><label
+          >{{ 'Notes (optional)' | t
+          }}<textarea
+            class="textarea"
+            name="notes"
+            [(ngModel)]="draft.notes"
+            maxlength="5000"
+            rows="3"
+          ></textarea>
+        </label>
+        <p class="budget-note">
+          {{
+            'Payments linked to approved applications use their reserved budget. Direct payments reduce the available budget. Corrections use Void and a replacement entry.'
+              | t
+          }}
+        </p>
+        @if (formError()) {
+          <p class="alert alert-error" role="alert">{{ formError() | t }}</p>
+        }
+        <div class="actions end">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            (click)="editor.close()"
+            [disabled]="saving()"
+          >
+            {{ 'Cancel' | t }}</button
+          ><button class="btn btn-primary" [disabled]="saving() || paymentForm.invalid">
+            {{ (saving() ? 'Saving…' : 'Record payment') | t }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  <dialog
+    #voidDialog
+    class="modal"
+    aria-labelledby="void-title"
+    (cancel)="saving() && $event.preventDefault()"
+  >
+    <div class="modal-box">
+      <h2 id="void-title">{{ 'Void {0}?' | t: [voidTarget?.reference] }}</h2>
+      <p>
+        {{
+          'This removes the payment from expenditure totals. The original record remains visible. Linked application amounts become unpaid again.'
+            | t
+        }}
+      </p>
+      <form #voidForm="ngForm" (ngSubmit)="voidEntry()">
+        <label
+          >{{ 'Reason' | t
+          }}<textarea
+            class="textarea"
+            name="reason"
+            [(ngModel)]="reason"
+            required
+            minlength="5"
+            maxlength="2000"
+          ></textarea>
+        </label>
+        @if (formError()) {
+          <p role="alert" class="alert alert-error">{{ formError() | t }}</p>
+        }
+        <div class="actions end">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            (click)="voidDialog.close()"
+            [disabled]="saving()"
+          >
+            {{ 'Keep payment' | t }}</button
+          ><button class="btn btn-error" [disabled]="saving() || voidForm.invalid">
+            {{ (saving() ? 'Voiding…' : 'Void payment') | t }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</div>

@@ -1,0 +1,521 @@
+<div class="workspace">
+  <header class="page-heading">
+    <div>
+      <h1>{{ title | t }}</h1>
+      <p class="muted mt-2">
+        {{
+          (kind === 'sector'
+            ? 'Organize departments, their members and budget ownership. Departments are called sectors in the system.'
+            : kind === 'user'
+              ? 'Manage account access, assign roles and review pending registrations.'
+              : 'Choose what each role can see and do. Users inherit the permissions of their assigned role.'
+          ) | t
+        }}
+      </p>
+    </div>
+    @if (canCreate) {
+      <button class="btn btn-primary" (click)="open()">
+        {{ '+ Add {0}' | t: [singular | t] }}
+      </button>
+    }
+  </header>
+  @if (kind === 'role') {
+    <div class="panel">
+      <strong>{{ 'Super Admin always has full access.' | t }}</strong>
+      <p class="muted mt-2">
+        {{
+          'Other roles have only their selected permissions. Budget permissions apply across departments unless the description says otherwise. Required viewing permissions are selected automatically.'
+            | t
+        }}
+      </p>
+    </div>
+  }
+  @if (kind === 'user') {
+    <div class="panel">
+      <strong>{{ 'Pending → Active → Inactive' | t }}</strong>
+      <p class="muted mt-2">
+        {{
+          'Pending accounts cannot sign in. Assign a role and set the account to Active to approve access. Inactive blocks access while preserving the account and its records.'
+            | t
+        }}
+      </p>
+    </div>
+  }
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() | t }}</div>
+  }
+  <section class="panel">
+    <div class="filters">
+      <label class="field"
+        ><span>{{ 'Search {0}' | t: [title | t] }}</span
+        ><input
+          type="search"
+          class="input"
+          [formControl]="search"
+          [placeholder]="
+            (kind === 'user'
+              ? 'Name or email address'
+              : kind === 'sector'
+                ? 'Name or abbreviation'
+                : 'Role name'
+            ) | t
+          "
+      /></label>
+      @if (kind !== 'role') {
+        <label class="field"
+          ><span>{{ 'Status' | t }}</span
+          ><select
+            class="select"
+            [value]="status()"
+            (change)="changeStatus($any($event.target).value)"
+          >
+            <option value="">{{ 'All statuses' | t }}</option>
+            @if (kind === 'user') {
+              <option value="pending">{{ 'Pending approval' | t }}</option>
+            }
+            <option value="active">{{ 'Active' | t }}</option>
+            <option value="inactive">{{ 'Inactive' | t }}</option>
+          </select></label
+        >
+      }
+      <button
+        class="btn btn-ghost"
+        [disabled]="!search.value && !status()"
+        (click)="clearFilters()"
+      >
+        {{ 'Clear filters' | t }}
+      </button>
+    </div>
+    @if (loading()) {
+      <div class="state" role="status">
+        <span class="loading loading-spinner"></span>{{ 'Loading {0}…' | t: [title | t] }}
+      </div>
+    } @else if (error()) {
+      <div class="state" role="alert">
+        <p>{{ error() | t }}</p>
+        <button class="btn btn-outline" (click)="load()">{{ 'Try again' | t }}</button>
+      </div>
+    } @else if (!rows().length) {
+      <div class="state">
+        <h2>{{ (search.value || status() ? 'No matching records' : 'Nothing here yet') | t }}</h2>
+        <p class="muted">
+          {{
+            (search.value || status()
+              ? 'Try a different search or clear your filters.'
+              : 'Add your first ' + singular + ' to get started.'
+            ) | t
+          }}
+        </p>
+      </div>
+    } @else {
+      <p class="muted mt-4">{{ 'Matching records: {0}' | t: [total()] }}</p>
+      <div class="directory">
+        @for (row of rows(); track row.id) {
+          <article class="directory-row">
+            <div class="identity">
+              @if (kind === 'user') {
+                <app-avatar [src]="row.avatar_url" [name]="row.name" />
+              }
+              <div>
+                <h2>{{ row.name }}</h2>
+                <p class="muted mt-1">
+                  {{
+                    (kind === 'user'
+                      ? row.email
+                      : kind === 'sector'
+                        ? row.shortform
+                        : row.description || 'No description'
+                    ) | t
+                  }}
+                </p>
+                @if (kind === 'sector' && row.description) {
+                  <p class="muted mt-1">{{ row.description }}</p>
+                }
+              </div>
+            </div>
+            <div>
+              @if (kind === 'role') {
+                <span class="badge badge-outline">{{
+                  (row.name === 'Super Admin'
+                    ? 'All permissions · Protected'
+                    : ('{0} permissions' | t: [row.permissions?.length || 0])
+                  ) | t
+                }}</span>
+                <p class="muted mt-2">{{ 'Assigned to {0} users' | t: [row.users_count] }}</p>
+              } @else if (kind === 'sector') {
+                <span
+                  class="badge"
+                  [class.badge-success]="row.is_active"
+                  [class.badge-ghost]="!row.is_active"
+                  >{{ (row.is_active ? 'Active' : 'Inactive') | t }}</span
+                >
+                <p class="muted mt-2">
+                  {{
+                    '{0} users · {1} budget allocations'
+                      | t: [row.users_count, row.allocations_count]
+                  }}
+                </p>
+              } @else {
+                <span
+                  class="badge"
+                  [class.badge-success]="row.status === 'active'"
+                  [class.badge-warning]="row.status === 'pending'"
+                  [class.badge-ghost]="row.status === 'inactive'"
+                  >{{
+                    (row.status === 'pending'
+                      ? 'Pending approval'
+                      : row.status === 'active'
+                        ? 'Active'
+                        : 'Inactive'
+                    ) | t
+                  }}</span
+                >
+                <p class="muted mt-2">
+                  {{ row.role?.name || ('No role assigned' | t) }} ·
+                  {{ row.sector?.name || ('No department' | t) }}
+                </p>
+              }
+            </div>
+            <div class="actions">
+              @if (kind === 'user' && owns(row)) {
+                <a class="btn btn-sm btn-outline" [routerLink]="profileLink">{{
+                  'My profile' | t
+                }}</a>
+              } @else {
+                <button class="btn btn-sm btn-outline" (click)="open(row, !editable(row))">
+                  {{
+                    (editable(row)
+                      ? kind === 'user' && row.status === 'pending'
+                        ? 'Review access'
+                        : 'Edit'
+                      : kind === 'role'
+                        ? 'View permissions'
+                        : 'View details'
+                    ) | t
+                  }}
+                </button>
+              }
+              @if (canDelete) {
+                <button
+                  class="btn btn-sm btn-ghost text-error"
+                  [disabled]="!removable(row)"
+                  (click)="askDelete(row)"
+                  [attr.aria-label]="'Delete {0}' | t: [row.name]"
+                >
+                  {{ 'Delete' | t }}
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+      <p class="muted mt-3">
+        {{
+          'Deletion is unavailable for protected accounts, your own account or role, and records still in use.'
+            | t
+        }}
+      </p>
+      <footer class="pager">
+        <span class="muted">{{ 'Page {0} of {1}' | t: [page(), totalPages] }}</span>
+        <div class="actions">
+          <button
+            class="btn btn-sm btn-outline"
+            [disabled]="page() === 1"
+            (click)="changePage(page() - 1)"
+          >
+            {{ 'Previous' | t }}</button
+          ><button
+            class="btn btn-sm btn-outline"
+            [disabled]="page() >= totalPages"
+            (click)="changePage(page() + 1)"
+          >
+            {{ 'Next' | t }}
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+</div>
+<dialog #editor class="modal" aria-labelledby="admin-editor-title" (cancel)="close($event)">
+  <div class="modal-box">
+    <h2 id="admin-editor-title">
+      {{ (readOnly() ? 'View' : editing() ? 'Edit' : 'Add') | t }} {{ singular | t }}
+    </h2>
+    <p class="muted mt-2">
+      {{
+        (readOnly()
+          ? 'This record is read-only for your account.'
+          : 'Fields marked * are required.'
+        ) | t
+      }}
+    </p>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (formError()) {
+        <div class="alert alert-error" role="alert">{{ formError() | t }}</div>
+      }
+      @if (choicesLoading()) {
+        <p role="status">{{ 'Loading form choices…' | t }}</p>
+      } @else if (choicesError()) {
+        <div class="alert alert-error" role="alert">
+          <span>{{ choicesError() | t }}</span
+          ><button class="btn btn-sm" type="button" (click)="loadChoices()">
+            {{ 'Retry' | t }}
+          </button>
+        </div>
+      }
+      <label class="field"
+        ><span
+          >{{
+            (kind === 'user' ? 'Full name' : kind === 'sector' ? 'Department name' : 'Role name')
+              | t
+          }}
+          *</span
+        ><input
+          class="input"
+          formControlName="name"
+          maxlength="255"
+          [placeholder]="
+            (kind === 'sector'
+              ? 'e.g. Academic Department'
+              : kind === 'role'
+                ? 'e.g. Budget reviewer'
+                : 'Full name'
+            ) | t
+          "
+        />
+        @if (invalid('name')) {
+          <span class="field-error">{{ 'Enter a name, up to 255 characters.' | t }}</span>
+        }
+      </label>
+      @if (kind === 'sector') {
+        <label class="field"
+          ><span>{{ 'Abbreviation *' | t }}</span
+          ><input
+            class="input"
+            formControlName="shortform"
+            maxlength="50"
+            [placeholder]="'e.g. ACA' | t"
+          />
+          @if (invalid('shortform')) {
+            <span class="field-error">{{ 'Enter an abbreviation, up to 50 characters.' | t }}</span>
+          }</label
+        ><label class="field"
+          ><span>{{ 'Description (optional)' | t }}</span
+          ><textarea
+            class="textarea"
+            formControlName="description"
+            maxlength="1000"
+            rows="3"
+            [placeholder]="'What does this department do?' | t"
+          ></textarea></label
+        ><label class="flex items-center gap-3"
+          ><input
+            type="checkbox"
+            class="toggle toggle-primary"
+            formControlName="is_active"
+          /><span>{{ 'Active department' | t }}</span></label
+        >
+        <p class="muted">
+          {{
+            'Inactive departments are hidden from registration and new department choices. Existing users and budgets are preserved.'
+              | t
+          }}
+        </p>
+      }
+      @if (kind === 'user') {
+        <label class="field"
+          ><span>{{ 'Email address *' | t }}</span
+          ><input class="input" type="email" formControlName="email" autocomplete="off" />
+          @if (invalid('email')) {
+            <span class="field-error">{{ 'Enter a valid email address.' | t }}</span>
+          }
+        </label>
+        <div class="form-grid">
+          <label class="field"
+            ><span>{{ 'Role' | t }}</span
+            ><select class="select" formControlName="role_id">
+              <option value="">{{ 'No role assigned' | t }}</option>
+              @for (role of roles(); track role.id) {
+                <option [value]="role.id">{{ role.name }}</option>
+              }
+              @if (readOnly() && editing()?.role) {
+                <option [value]="editing().role_id">{{ editing().role.name }}</option>
+              }</select
+            ><span class="muted">{{
+              'Required for active accounts. Only roles within your authority can be assigned.' | t
+            }}</span></label
+          ><label class="field"
+            ><span>{{ 'Department (optional)' | t }}</span
+            ><select class="select" formControlName="sector_id">
+              <option value="">{{ 'No department' | t }}</option>
+              @for (sector of sectors(); track sector.id) {
+                <option [value]="sector.id">
+                  {{ sector.name }}{{ (sector.is_active ? '' : ' (inactive)') | t }}
+                </option>
+              }
+              @if (readOnly() && editing()?.sector) {
+                <option [value]="editing().sector_id">{{ editing().sector.name }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <label class="field"
+          ><span>{{ 'Account status *' | t }}</span
+          ><select class="select" formControlName="status">
+            <option value="pending">{{ 'Pending approval — cannot sign in' | t }}</option>
+            <option value="active">{{ 'Active — can sign in' | t }}</option>
+            <option value="inactive">{{ 'Inactive — access blocked' | t }}</option>
+          </select></label
+        >
+        @if (!readOnly()) {
+          <div class="budget-context">
+            <strong>{{
+              (editing() ? 'Set a new password (optional)' : 'Initial password') | t
+            }}</strong>
+            <p class="muted mt-1">
+              {{
+                'At least 8 characters, one uppercase letter and one special character. {0}'
+                  | t
+                    : [
+                        (editing()
+                          ? 'Leave both fields blank to keep the current password.'
+                          : 'Share it securely with the account owner.'
+                        ) | t,
+                      ]
+              }}
+            </p>
+          </div>
+          <label class="field"
+            ><span>{{ (editing() ? 'New password' : 'Password *') | t }}</span
+            ><input
+              type="password"
+              class="input"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+            @if (invalid('password')) {
+              <span class="field-error">{{
+                'Use at least 8 characters, one uppercase letter and one special character.' | t
+              }}</span>
+            }</label
+          ><label class="field"
+            ><span>{{ 'Confirm password' | t }}</span
+            ><input
+              type="password"
+              class="input"
+              formControlName="password_confirmation"
+              autocomplete="new-password"
+          /></label>
+        }
+      }
+      @if (kind === 'role') {
+        <label class="field"
+          ><span>{{ 'Description (optional)' | t }}</span
+          ><textarea
+            class="textarea"
+            formControlName="description"
+            maxlength="1000"
+            rows="2"
+            [placeholder]="'Who should use this role?' | t"
+          ></textarea>
+        </label>
+        @if (protectedRole) {
+          <div class="budget-context">
+            {{
+              'Super Admin has all current and future permissions automatically. This role cannot be renamed, deleted or restricted.'
+                | t
+            }}
+          </div>
+        } @else {
+          <p class="muted">
+            {{
+              '{0} permissions selected. Saving affects all {1} users assigned to this role. Unchecked permissions are denied.'
+                | t: [selectedPermissions().length, editing()?.users_count || 0]
+            }}
+          </p>
+        }
+        @for (module of modules(); track module.id) {
+          <section class="permission-group">
+            <div class="page-heading">
+              <h3 class="font-semibold">{{ module.name | t }}</h3>
+              @if (!readOnly()) {
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    (click)="selectGroup(module, true)"
+                  >
+                    {{ 'Select available' | t }}</button
+                  ><button
+                    type="button"
+                    class="btn btn-ghost btn-xs"
+                    (click)="selectGroup(module, false)"
+                  >
+                    {{ 'Clear' | t }}
+                  </button>
+                </div>
+              }
+            </div>
+            @for (permission of module.permissions; track permission.id) {
+              <label class="permission-option"
+                ><input
+                  type="checkbox"
+                  class="checkbox checkbox-sm checkbox-primary"
+                  [checked]="selected(permission.id)"
+                  [disabled]="readOnly() || !auth.hasPermission(permission.code_name)"
+                  (change)="toggle(permission, $any($event.target).checked)"
+                /><span
+                  ><strong>{{ permission.name | t }}</strong
+                  ><span class="block muted">{{ permission.description | t }}</span></span
+                ></label
+              >
+            }
+          </section>
+        }
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="close()">
+          {{ (readOnly() ? 'Close' : 'Cancel') | t }}
+        </button>
+        @if (!readOnly()) {
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="saving() || choicesLoading() || !!choicesError()"
+          >
+            {{ (saving() ? 'Saving…' : editing() ? 'Save changes' : 'Create ' + singular) | t }}
+          </button>
+        }
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog
+  #confirmation
+  class="modal"
+  aria-labelledby="admin-delete-title"
+  (cancel)="closeDelete($event)"
+>
+  <div class="modal-box">
+    <h2 id="admin-delete-title">{{ 'Delete {0}?' | t: [singular | t] }}</h2>
+    <p class="mt-3">
+      {{ 'Permanently delete' | t }} <strong>{{ deletingRow()?.name }}</strong
+      >{{ '? This cannot be undone.' | t }}
+    </p>
+    @if (kind !== 'role') {
+      <p class="muted mt-2">
+        {{ 'To keep its records, cancel and set it to inactive instead.' | t }}
+      </p>
+    }
+    @if (deleteError()) {
+      <div class="alert alert-error mt-3" role="alert">{{ deleteError() | t }}</div>
+    }
+    <div class="modal-action">
+      <button class="btn btn-ghost" [disabled]="deleting()" (click)="closeDelete()">
+        {{ 'Keep {0}' | t: [singular | t] }}</button
+      ><button class="btn btn-error" [disabled]="deleting()" (click)="remove()">
+        {{ (deleting() ? 'Deleting…' : 'Delete ' + singular) | t }}
+      </button>
+    </div>
+  </div>
+</dialog>

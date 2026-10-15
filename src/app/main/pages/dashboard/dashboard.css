@@ -1,0 +1,5 @@
+:host { display: block; }
+.overview-stat, .panel { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: 1rem; padding: 1.4rem; }
+.overview-stat p { font-size: .875rem; opacity: .7; }
+.overview-stat strong { display: block; font-size: clamp(1.25rem, 1.8vw, 1.75rem); margin: .65rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.overview-stat span { font-size: .75rem; opacity: .6; }

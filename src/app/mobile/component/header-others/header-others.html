@@ -1,0 +1,16 @@
+<nav class="navbar w-full bg-base-100 gap-1">
+  <a
+    class="btn btn-square btn-ghost"
+    routerLink="/mobile/others"
+    [attr.aria-label]="'Back to more' | t"
+    ><ng-icon name="bootstrapArrowLeft" size="22px"
+  /></a>
+  <strong class="flex-1 min-w-0 truncate">{{ currentRouteTitle() || 'eVOT' | t }}</strong>
+  <app-theme-toggle /><app-notification-bell [mobile]="true" />
+  <a
+    class="btn btn-ghost btn-circle"
+    routerLink="/mobile/others/profile"
+    [attr.aria-label]="'Open my profile' | t"
+    ><app-avatar [src]="auth.user()?.avatar_url" [name]="auth.user()?.name || 'User'" [size]="36"
+  /></a>
+</nav>

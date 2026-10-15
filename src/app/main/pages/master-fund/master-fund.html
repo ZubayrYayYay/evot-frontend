@@ -1,0 +1,462 @@
+<div class="space-y-5 max-w-7xl mx-auto">
+  <header class="flex flex-col sm:flex-row justify-between gap-4 sm:items-center">
+    <div>
+      <p class="text-sm font-semibold text-primary mb-1">{{ 'Budget planning' | t }}</p>
+      <h1 class="text-3xl font-bold">{{ 'Master funds' | t }}</h1>
+      <p class="text-sm opacity-65 mt-2 max-w-xl">
+        {{
+          'Manage the money received by your institution before assigning it to VOT budget categories.'
+            | t
+        }}
+      </p>
+    </div>
+    <button class="btn btn-primary" *appCan="'create_master_fund'" (click)="openCreateModal()">
+      <span aria-hidden="true">+</span> {{ 'Add fund' | t }}
+    </button>
+  </header>
+  <div class="rounded-xl bg-primary/5 border border-primary/15 px-5 py-4 text-sm">
+    <strong>{{ 'How it works:' | t }}</strong>
+    {{ 'Add a fund → Allocate it to VOT → Assign it to departments.' | t
+    }}<a
+      class="link link-primary inline-block ml-1"
+      *appCan="'view_vot_allocation'"
+      [routerLink]="allocationLink"
+      >{{ 'Manage VOT allocations' | t }}</a
+    >
+  </div>
+  @if (success()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ success() | t }}</span
+      ><button type="button" class="btn btn-ghost btn-xs" (click)="success.set('')">
+        {{ 'Dismiss' | t }}
+      </button>
+    </div>
+  }
+  <section class="fund-panel" [attr.aria-label]="'Fund filters' | t">
+    <div class="flex flex-col lg:flex-row gap-3 lg:items-end">
+      <label class="fieldset flex-1"
+        >{{ 'Search funds' | t
+        }}<input
+          type="search"
+          class="input w-full"
+          [placeholder]="'Fund name, code or funding source' | t"
+          [formControl]="search"
+      /></label>
+      <label class="fieldset"
+        >{{ 'Financial year' | t
+        }}<select
+          class="select w-full lg:w-36"
+          [value]="year()"
+          (change)="changeYear($any($event.target).value)"
+        >
+          <option value="">{{ 'All years' | t }}</option>
+          @for (item of response()?.years ?? []; track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select></label
+      >
+      <label class="fieldset"
+        >{{ 'Status' | t
+        }}<select
+          class="select w-full lg:w-40"
+          [value]="status()"
+          (change)="changeStatus($any($event.target).value)"
+        >
+          <option value="">{{ 'All statuses' | t }}</option>
+          <option value="active">{{ 'Active' | t }}</option>
+          <option value="closed">{{ 'Closed' | t }}</option>
+          <option value="depleted">{{ 'Depleted' | t }}</option>
+        </select></label
+      >
+      <button
+        class="btn btn-ghost mb-1"
+        (click)="clearFilters()"
+        [disabled]="!search.value && !year() && !status()"
+      >
+        {{ 'Clear filters' | t }}
+      </button>
+    </div>
+  </section>
+  @if (loading()) {
+    <div role="status" [attr.aria-label]="'Loading funds' | t">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="skeleton h-28 rounded-xl"></div>
+        }
+      </div>
+      <div class="skeleton h-56 rounded-xl"></div>
+    </div>
+  } @else if (listError()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ listError() | t }}</span
+      ><button class="btn btn-sm" (click)="loadFunds()">{{ 'Try again' | t }}</button>
+    </div>
+  } @else if (response(); as result) {
+    <section [attr.aria-label]="'Budget summary' | t">
+      <p class="text-xs opacity-60 mb-3">
+        {{
+          'Totals for all {0} matching funds · {1}'
+            | t: [result.total, year() || ('All financial years' | t)]
+        }}
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <article class="fund-stat">
+          <span>{{ 'Total budget' | t }}</span
+          ><strong>{{ result.summary.total_budget | money: 'MYR' : 'RM ' }}</strong>
+          <p>{{ 'Full amount received' | t }}</p>
+        </article>
+        <article class="fund-stat">
+          <span>{{ 'Allocated to VOT' | t }}</span
+          ><strong class="text-primary">{{
+            result.summary.allocated | money: 'MYR' : 'RM '
+          }}</strong>
+          <p>{{ 'Assigned to budget categories' | t }}</p>
+        </article>
+        <article class="fund-stat">
+          <span>{{ 'Not yet allocated' | t }}</span
+          ><strong class="text-success">{{
+            result.summary.unallocated | money: 'MYR' : 'RM '
+          }}</strong>
+          <p>{{ 'Total budget minus VOT allocations' | t }}</p>
+        </article>
+      </div>
+    </section>
+    @if (funds.length === 0) {
+      <section class="fund-panel text-center py-12">
+        <h2 class="text-xl font-semibold">
+          {{
+            (search.value || year() || status()
+              ? 'No funds match your filters'
+              : 'Start with your first fund'
+            ) | t
+          }}
+        </h2>
+        <p class="opacity-60 mt-2 mb-5">
+          {{
+            (search.value || year() || status()
+              ? 'Try a different name, year or status.'
+              : 'Add the budget amount and funding source. You can allocate it to VOT afterwards.'
+            ) | t
+          }}
+        </p>
+        @if (search.value || year() || status()) {
+          <button class="btn btn-outline" (click)="clearFilters()">
+            {{ 'Clear filters' | t }}
+          </button>
+        } @else {
+          <button
+            class="btn btn-primary"
+            *appCan="'create_master_fund'"
+            (click)="openCreateModal()"
+          >
+            {{ 'Add first fund' | t }}
+          </button>
+        }
+      </section>
+    } @else {
+      <section class="rounded-2xl border border-base-300 overflow-hidden bg-base-100">
+        <div class="px-5 py-4 border-b border-base-200 flex justify-between gap-3">
+          <h2 class="font-semibold">{{ 'Your funds' | t }}</h2>
+          <span class="text-sm opacity-60">{{ '{0} funds' | t: [result.total] }}</span>
+        </div>
+        <div class="hidden lg:block overflow-x-auto">
+          <table class="table w-full">
+            <thead>
+              <tr>
+                <th>{{ 'Fund' | t }}</th>
+                <th class="text-right">{{ 'Total budget' | t }}</th>
+                <th class="text-right">{{ 'Allocated to VOT' | t }}</th>
+                <th class="text-right">{{ 'Not yet allocated' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+                <th>{{ 'Actions' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fund of funds; track fund.id) {
+                <tr>
+                  <td class="min-w-48 max-w-72">
+                    <strong class="block whitespace-normal">{{ fund.name }}</strong>
+                    <p class="text-xs opacity-65 mt-1">{{ fund.code }} · {{ fund.fiscal_year }}</p>
+                    <p class="text-xs opacity-65 mt-1 whitespace-normal">{{ fund.source }}</p>
+                  </td>
+                  <td class="text-right whitespace-nowrap tabular-nums">
+                    {{ fund.total_amount | money: 'MYR' : 'RM ' }}
+                  </td>
+                  <td class="text-right min-w-40">
+                    <span class="whitespace-nowrap tabular-nums">{{
+                      fund.allocated_amount | money: 'MYR' : 'RM '
+                    }}</span
+                    ><progress
+                      class="progress progress-primary w-full h-1.5 block mt-2"
+                      max="100"
+                      [value]="percentage(fund)"
+                      [attr.aria-label]="'Allocation percentage for {0}' | t: [fund.name]"
+                    ></progress
+                    ><span class="text-xs opacity-55">{{ percentage(fund).toFixed(0) }}%</span>
+                  </td>
+                  <td class="text-right font-semibold whitespace-nowrap tabular-nums">
+                    {{ fund.remaining_balance | money: 'MYR' : 'RM ' }}
+                  </td>
+                  <td>
+                    <span
+                      class="badge badge-soft capitalize"
+                      [class.badge-success]="fund.status === 'active'"
+                      [class.badge-warning]="fund.status === 'depleted'"
+                      >{{ fund.status | t }}</span
+                    >
+                  </td>
+                  <td>
+                    <div class="flex gap-1">
+                      <button
+                        class="btn btn-sm btn-ghost"
+                        *appCan="'update_master_fund'"
+                        (click)="openEditModal(fund)"
+                        [attr.aria-label]="'Edit {0}' | t: [fund.name]"
+                      >
+                        {{ 'Edit' | t }}</button
+                      ><button
+                        class="btn btn-sm btn-ghost text-error"
+                        [disabled]="!canDelete(fund)"
+                        [title]="
+                          (canDelete(fund)
+                            ? 'Delete fund'
+                            : 'Funds with VOT allocations cannot be deleted. Edit the status to close this fund.'
+                          ) | t
+                        "
+                        *appCan="'delete_master_fund'"
+                        (click)="askDelete(fund)"
+                        [attr.aria-label]="'Delete {0}' | t: [fund.name]"
+                      >
+                        {{ 'Delete' | t }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="lg:hidden divide-y divide-base-200">
+          @for (fund of funds; track fund.id) {
+            <article class="p-5">
+              <div class="flex justify-between gap-3">
+                <div>
+                  <h3 class="font-semibold">{{ fund.name }}</h3>
+                  <p class="text-xs opacity-60 mt-1">{{ fund.code }} · {{ fund.fiscal_year }}</p>
+                  <p class="text-sm opacity-65 mt-1">{{ fund.source }}</p>
+                </div>
+                <span class="badge capitalize">{{ fund.status | t }}</span>
+              </div>
+              <dl class="space-y-2 text-sm mt-4">
+                <div class="flex justify-between">
+                  <dt>{{ 'Total budget' | t }}</dt>
+                  <dd>{{ fund.total_amount | money: 'MYR' : 'RM ' }}</dd>
+                </div>
+                <div class="flex justify-between">
+                  <dt>{{ 'Allocated to VOT' | t }}</dt>
+                  <dd>{{ fund.allocated_amount | money: 'MYR' : 'RM ' }}</dd>
+                </div>
+                <div class="flex justify-between font-semibold">
+                  <dt>{{ 'Not yet allocated' | t }}</dt>
+                  <dd>{{ fund.remaining_balance | money: 'MYR' : 'RM ' }}</dd>
+                </div>
+              </dl>
+              <progress
+                class="progress progress-primary w-full mt-3"
+                max="100"
+                [value]="percentage(fund)"
+                [attr.aria-label]="'Allocation percentage for {0}' | t: [fund.name]"
+              ></progress>
+              <div class="flex justify-end gap-2 mt-3">
+                <button
+                  class="btn btn-sm btn-outline"
+                  *appCan="'update_master_fund'"
+                  (click)="openEditModal(fund)"
+                >
+                  {{ 'Edit fund' | t }}</button
+                ><button
+                  class="btn btn-sm btn-ghost text-error"
+                  [disabled]="!canDelete(fund)"
+                  *appCan="'delete_master_fund'"
+                  (click)="askDelete(fund)"
+                >
+                  {{ 'Delete' | t }}
+                </button>
+              </div>
+              @if (!canDelete(fund)) {
+                <p class="text-xs opacity-60 mt-2">
+                  {{ 'This fund has allocations. To close it, select Edit fund.' | t }}
+                </p>
+              }
+            </article>
+          }
+        </div>
+        <footer
+          class="flex flex-wrap gap-3 items-center justify-between border-t border-base-200 px-5 py-4"
+        >
+          <span class="text-sm opacity-65">{{
+            'Showing {0}–{1} of {2}' | t: [firstRecord, lastRecord, result.total]
+          }}</span>
+          <nav [attr.aria-label]="'Fund pages' | t" class="flex items-center gap-3">
+            <button class="btn btn-sm" [disabled]="page() <= 1" (click)="changePage(page() - 1)">
+              {{ 'Previous' | t }}</button
+            ><span class="text-sm">{{ page() }} / {{ totalPages }}</span
+            ><button
+              class="btn btn-sm"
+              [disabled]="page() >= totalPages"
+              (click)="changePage(page() + 1)"
+            >
+              {{ 'Next' | t }}
+            </button>
+          </nav>
+        </footer>
+      </section>
+    }
+  }
+</div>
+
+<dialog
+  #fundDialog
+  class="modal"
+  aria-labelledby="fund-form-title"
+  (cancel)="onDialogCancel($event)"
+>
+  <div class="modal-box max-w-xl">
+    <h2 id="fund-form-title" class="text-xl font-bold">
+      {{ (editing() ? 'Edit fund' : 'Add a master fund') | t }}
+    </h2>
+    <p class="text-sm opacity-65 mt-2 mb-5">
+      {{
+        'Enter the budget received and where it came from. VOT allocations are managed separately.'
+          | t
+      }}
+    </p>
+    @if (formError()) {
+      <div class="alert alert-error mb-4" role="alert">{{ formError() | t }}</div>
+    }
+    <form [formGroup]="fundForm" (ngSubmit)="onSubmit()">
+      <fieldset [disabled]="saving()" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="fieldset"
+            >{{ 'Fund code' | t
+            }}<input
+              class="input w-full"
+              formControlName="code"
+              [placeholder]="'e.g. MF-2026-KPT' | t"
+              maxlength="50"
+              required
+            /><span class="text-xs opacity-60">{{
+              'A unique reference for this fund.' | t
+            }}</span></label
+          ><label class="fieldset"
+            >{{ 'Financial year' | t
+            }}<input
+              class="input w-full"
+              type="number"
+              formControlName="fiscal_year"
+              min="1901"
+              max="2155"
+              required
+          /></label>
+        </div>
+        <label class="fieldset"
+          >{{ 'Fund name' | t
+          }}<input
+            class="input w-full"
+            formControlName="name"
+            [placeholder]="'e.g. Operating budget 2026' | t"
+            maxlength="255"
+            required
+        /></label>
+        <label class="fieldset"
+          >{{ 'Funding source' | t
+          }}<input
+            class="input w-full"
+            formControlName="source"
+            [placeholder]="'e.g. Ministry of Higher Education' | t"
+            maxlength="255"
+            required
+        /></label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="fieldset"
+            >{{ 'Total budget (RM)' | t
+            }}<input
+              class="input w-full"
+              type="text"
+              inputmode="decimal"
+              formControlName="total_amount"
+              placeholder="0.00"
+              required
+            />
+            @if (editing(); as fund) {
+              <span class="text-xs opacity-60">{{
+                'Must be at least {0} already allocated.'
+                  | t: [fund.allocated_amount | money: 'MYR' : 'RM ']
+              }}</span>
+            } @else {
+              <span class="text-xs opacity-60">{{
+                'Use up to 2 decimal places, without commas.' | t
+              }}</span>
+            }</label
+          ><label class="fieldset"
+            >{{ 'Status' | t
+            }}<select class="select w-full" formControlName="status">
+              <option value="active">{{ 'Active' | t }}</option>
+              <option value="closed">{{ 'Closed' | t }}</option>
+              <option value="depleted">{{ 'Depleted' | t }}</option>
+            </select></label
+          >
+        </div>
+        <label class="fieldset"
+          >{{ 'Notes (optional)' | t
+          }}<textarea
+            class="textarea w-full h-20"
+            formControlName="description"
+            [placeholder]="'Purpose of the fund or any useful reference' | t"
+          ></textarea>
+        </label>
+      </fieldset>
+      @if (fundForm.invalid && fundForm.touched) {
+        <p class="text-error text-sm mt-3" role="alert">
+          {{ 'Check the required fields, financial year and budget amount.' | t }}
+        </p>
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeModal()">
+          {{ 'Cancel' | t }}</button
+        ><button type="submit" class="btn btn-primary" [disabled]="fundForm.invalid || saving()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ (saving() ? 'Saving...' : editing() ? 'Save changes' : 'Create fund') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog
+  #deleteDialog
+  class="modal"
+  aria-labelledby="delete-fund-title"
+  (cancel)="cancelDelete($event)"
+>
+  <div class="modal-box max-w-md">
+    <h2 id="delete-fund-title" class="text-xl font-bold">{{ 'Delete this fund?' | t }}</h2>
+    <p class="mt-3">
+      {{ pendingDelete()?.name }} <span class="opacity-60">({{ pendingDelete()?.code }})</span>
+    </p>
+    <p class="text-sm opacity-65 mt-2">
+      {{ 'This removes the fund permanently. Funds with VOT allocations cannot be deleted.' | t }}
+    </p>
+    @if (deleteError()) {
+      <div class="alert alert-error mt-4" role="alert">{{ deleteError() | t }}</div>
+    }
+    <div class="modal-action">
+      <button class="btn btn-ghost" [disabled]="deleting()" (click)="cancelDelete()">
+        {{ 'Keep fund' | t }}</button
+      ><button class="btn btn-error" [disabled]="deleting()" (click)="confirmDelete()">
+        {{ (deleting() ? 'Deleting...' : 'Delete fund') | t }}
+      </button>
+    </div>
+  </div>
+</dialog>

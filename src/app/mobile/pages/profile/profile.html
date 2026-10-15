@@ -1,0 +1,151 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto pb-24">
+
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Profil Pengguna</h1>
+      <p class="text-[11px] text-base-content/70">Maklumat akaun & identiti eVOT</p>
+    </div>
+    <div class="badge badge-primary font-mono font-bold text-xs">Akaun</div>
+  </div>
+
+  @if (infoSuccess || passwordSuccess) {
+    <div class="alert alert-success text-xs shadow-sm py-2">
+      <span>{{ infoSuccess || passwordSuccess }}</span>
+    </div>
+  }
+
+  @if (infoError || passwordError) {
+    <div class="alert alert-error text-xs shadow-sm py-2">
+      <span>{{ infoError || passwordError }}</span>
+    </div>
+  }
+
+  <div class="bg-base-100 p-5 rounded-xl border border-base-300 shadow-sm flex flex-col items-center text-center space-y-3">
+    <div class="avatar placeholder">
+      <div class="bg-neutral text-neutral-content rounded-full w-20 h-20 border-4 border-base-200 flex items-center justify-center">
+        <span class="text-2xl font-black uppercase tracking-wider">{{ userInitials }}</span>
+      </div>
+    </div>
+
+    <div class="space-y-0.5" *ngIf="userProfile">
+      <h2 class="text-base font-black tracking-tight">{{ userProfile.name }}</h2>
+      <p class="text-xs font-mono text-base-content/60">{{ userProfile.email }}</p>
+    </div>
+
+    <span class="badge badge-sm badge-outline font-bold font-mono px-3 py-1 h-auto text-primary border-primary/30 bg-primary/5" *ngIf="userProfile">
+      {{ userProfile.role_name || 'Kakitangan' }}
+    </span>
+  </div>
+
+  <!-- Update Profile Info Card -->
+  <div class="card bg-base-100 border border-base-300 shadow-sm rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/50 border-b border-base-200 pb-2 mb-3">
+        Kemaskini Maklumat Profil
+      </h3>
+
+      <form [formGroup]="infoForm" (ngSubmit)="onUpdateInfo()" class="space-y-3">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Nama Penuh</legend>
+          <input type="text" formControlName="name" class="input input-sm input-bordered w-full" />
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">E-mel</legend>
+          <input type="email" formControlName="email" class="input input-sm input-bordered w-full font-mono" />
+        </fieldset>
+
+        <button type="submit" [disabled]="infoForm.invalid || isLoading" class="btn btn-primary btn-sm w-full shadow-md mt-1">
+          Simpan Profil
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 border border-base-300 shadow-sm rounded-xl" *ngIf="userProfile">
+    <div class="card-body p-4 space-y-3">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/50 border-b border-base-200 pb-2">
+        Pemetaan Struktur Sistem
+      </h3>
+
+      <div class="space-y-2.5 text-xs">
+        <div class="flex justify-between items-center">
+          <span class="opacity-60 font-medium">Kluster Sektor Utama</span>
+          <span class="font-bold text-neutral text-right">{{ userProfile.sector_name || 'N/A' }}</span>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <span class="opacity-60 font-medium">ID Kakitangan</span>
+          <span class="font-mono font-bold text-neutral">STAFF-{{ userProfile.id }}</span>
+        </div>
+
+        <div class="flex justify-between items-center">
+          <span class="opacity-60 font-medium">Status Akaun</span>
+          <span class="badge badge-success badge-xs font-bold text-success-content scale-95 origin-right border-none">{{ userProfile.status }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="space-y-2">
+    <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50 px-1">Keselamatan & Peranti</h3>
+
+    <div class="bg-base-100 rounded-xl border border-base-300 shadow-sm divide-y divide-base-200 overflow-hidden">
+      <button (click)="isPasswordModalOpen = true" class="w-full p-3.5 flex justify-between items-center text-left hover:bg-base-200/40 transition-colors active:bg-base-200">
+        <div class="flex items-center gap-3">
+          <span class="text-sm">🔑</span>
+          <div class="space-y-0.5">
+            <span class="text-xs font-bold block">Tukar Kata Laluan</span>
+            <span class="text-[10px] text-base-content/40 block">Kemaskini kelayakan keselamatan akaun anda</span>
+          </div>
+        </div>
+        <span class="text-base-content/30 text-xs">❯</span>
+      </button>
+
+      <button class="w-full p-3.5 flex justify-between items-center text-left hover:bg-base-200/40 transition-colors active:bg-base-200">
+        <div class="flex items-center gap-3">
+          <span class="text-sm">📱</span>
+          <div class="space-y-0.5">
+            <span class="text-xs font-bold block">Pengesahan Dua Faktor (2FA)</span>
+            <span class="text-[10px] text-success font-semibold block">Aktif • Melindungi transaksi agihan</span>
+          </div>
+        </div>
+        <span class="text-base-content/30 text-xs">❯</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Change Password Dialog Dialog -->
+  @if (isPasswordModalOpen) {
+    <div class="modal modal-open">
+      <div class="modal-box border border-base-200">
+        <h3 class="font-bold text-lg text-base-content mb-4">Tukar Kata Laluan Keselamatan</h3>
+
+        <form [formGroup]="passwordForm" (ngSubmit)="onUpdatePassword()" class="space-y-4">
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend font-bold">Kata Laluan Semasa</legend>
+            <input type="password" formControlName="current_password" class="input input-sm input-bordered w-full font-mono" />
+          </fieldset>
+
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend font-bold">Kata Laluan Baharu</legend>
+            <input type="password" formControlName="password" class="input input-sm input-bordered w-full font-mono" />
+          </fieldset>
+
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend font-bold">Sahkan Kata Laluan Baharu</legend>
+            <input type="password" formControlName="password_confirmation" class="input input-sm input-bordered w-full font-mono" />
+          </fieldset>
+
+          <div class="modal-action">
+            <button type="button" class="btn btn-sm btn-ghost" (click)="isPasswordModalOpen = false">Batal</button>
+            <button type="submit" [disabled]="passwordForm.invalid || isLoading" class="btn btn-sm btn-primary">
+              {{ isLoading ? 'Menyimpan...' : 'Kemaskini Kata Laluan' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+</div>

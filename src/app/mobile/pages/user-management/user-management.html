@@ -1,0 +1,144 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto pb-24">
+
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Pengurusan Pengguna</h1>
+      <p class="text-[11px] text-base-content/70">Kawal akaun, peranan, dan kebenaran eVOT</p>
+    </div>
+    <div class="badge badge-error font-mono font-bold text-xs text-error-content">Sekuriti</div>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success text-xs shadow-sm py-2">
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error text-xs shadow-sm py-2">
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <div class="grid grid-cols-2 gap-3">
+    <div class="bg-base-100 p-3 rounded-xl border border-base-300 shadow-sm flex items-center justify-between">
+      <div>
+        <span class="text-[9px] uppercase tracking-wider font-bold text-base-content/50 block">Jumlah Staf</span>
+        <span class="text-xl font-black font-mono text-neutral">{{ usersList.length }}</span>
+      </div>
+      <div class="text-xl opacity-40">👥</div>
+    </div>
+    <div class="bg-base-100 p-3 rounded-xl border border-base-300 shadow-sm flex items-center justify-between">
+      @let activeUsersCount = usersList.filter(u => u.status === 'active').length;
+      <div>
+        <span class="text-[9px] uppercase tracking-wider font-bold text-base-content/50 block">Akaun Aktif</span>
+        <span class="text-xl font-black font-mono text-success">{{ activeUsersCount }}</span>
+      </div>
+      <div class="text-xl opacity-40">🟢</div>
+    </div>
+  </div>
+
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/60 border-b border-base-200 pb-2 mb-3">
+        Daftar Pengguna Baharu
+      </h3>
+
+      <form [formGroup]="userForm" (ngSubmit)="onSubmit()" class="space-y-4">
+        <!-- Input: Name -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Nama Penuh Kakitangan</legend>
+          <input type="text" formControlName="name" class="input input-sm input-bordered w-full" placeholder="e.g., Ts. Dr. Kamaruddin Ahmad" />
+        </fieldset>
+
+        <!-- Input: Email -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">E-mel Rasmi Kontrak</legend>
+          <input type="email" formControlName="email" class="input input-sm input-bordered w-full font-mono" placeholder="username@polimersing.edu.my" />
+        </fieldset>
+
+        <!-- Input: Password -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Kata Laluan Sementara</legend>
+          <input type="password" formControlName="password" class="input input-sm input-bordered w-full font-mono" placeholder="Kata laluan (min 8 aksara)" />
+        </fieldset>
+
+        <!-- Input: Role -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Peranan Sistem (System Role)</legend>
+          <select formControlName="role_id" class="select select-sm select-bordered w-full text-xs">
+            <option value="" disabled selected>Pilih Skop Peranan Utama</option>
+            @for (role of roles; track role.id) {
+              <option [value]="role.id">{{ role.name }} ({{ role.guard_name }})</option>
+            }
+          </select>
+        </fieldset>
+
+        <!-- Input: Sector -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Kluster Jabatan / Sektor</legend>
+          <select formControlName="sector_id" class="select select-sm select-bordered w-full text-xs">
+            <option value="" disabled selected>Pilih Sektor Pengguna</option>
+            @for (sector of sectors; track sector.id) {
+              <option [value]="sector.id">{{ sector.name }}</option>
+            }
+          </select>
+        </fieldset>
+
+        <button type="submit" [disabled]="userForm.invalid || isLoading" class="btn btn-primary btn-sm w-full shadow-md mt-1">
+          {{ isLoading ? 'Memproses...' : 'Wujudkan Akaun Pengguna' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="input input-sm input-bordered flex items-center gap-2 rounded-xl w-full bg-base-100">
+    <span>🔍</span>
+    <input type="text" [(ngModel)]="searchQuery" [ngModelOptions]="{standalone: true}" class="grow text-xs" placeholder="Cari nama, e-mel, atau ID peranan..." />
+  </div>
+
+  <div class="space-y-2">
+    <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50 px-1">Senarai Profil Berdaftar</h3>
+
+    <div class="space-y-2">
+      @for (user of getFilteredUsers(); track user.id) {
+        <div class="bg-base-100 p-3 rounded-xl border border-base-300 shadow-sm flex justify-between items-center" [class.opacity-75]="user.status !== 'active'">
+          <div class="flex items-center gap-3 max-w-[75%]">
+            <div class="avatar placeholder shrink-0">
+              <div class="bg-neutral text-neutral-content rounded-full w-9 h-9 font-bold text-xs uppercase flex items-center justify-center">
+                {{ getInitials(user.name) }}
+              </div>
+            </div>
+            <div class="space-y-0.5 min-w-0">
+              <h4 class="font-bold text-xs truncate">{{ user.name }}</h4>
+              <p class="text-[10px] text-base-content/50 truncate font-mono">{{ user.email }}</p>
+              <div class="flex flex-wrap gap-1 mt-0.5">
+                <span class="badge badge-sm badge-outline text-[9px] font-bold font-mono px-1 py-0 h-auto">{{ user.role?.name || 'No Role' }}</span>
+                <span class="badge badge-sm badge-neutral text-[9px] font-mono px-1 py-0 h-auto">{{ user.sector?.name || 'No Sector' }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-right shrink-0 flex items-center gap-2">
+            <div>
+              <span class="badge badge-xs font-bold border-none"
+                    [ngClass]="{
+                      'bg-success/20 text-success': user.status === 'active',
+                      'bg-error/20 text-error': user.status !== 'active'
+                    }">
+                {{ user.status }}
+              </span>
+            </div>
+            <button (click)="deleteUser(user.id, user.name)" class="btn btn-xs btn-ghost btn-square text-error">
+              ❌
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <div class="bg-base-100 p-6 rounded-xl border border-base-300 shadow-sm text-center text-xs text-base-content/50 italic">
+          Tiada pengguna dijumpai.
+        </div>
+      }
+    </div>
+  </div>
+
+</div>

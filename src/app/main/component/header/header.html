@@ -1,0 +1,24 @@
+<nav class="navbar w-full bg-base-200 lg:flex hidden">
+  <div class="flex-1 flex gap-2 items-center">
+    <label
+      for="my-drawer-4"
+      [attr.aria-label]="'Open sidebar' | t"
+      class="btn btn-square btn-ghost"
+    >
+      <ng-icon name="bootstrapTextIndentLeft" size="22px" />
+    </label>
+    <strong>{{ currentRouteTitle() || 'eVOT' | t }}</strong>
+  </div>
+  <div class="flex items-center gap-2 px-3">
+    <app-theme-toggle /><app-notification-bell /><a
+      class="btn btn-ghost btn-circle"
+      routerLink="/profile"
+      [attr.aria-label]="'Open my profile' | t"
+      ><app-avatar [src]="userProfile?.avatar_url" [name]="userProfile?.name || 'User'"
+    /></a>
+    <div class="px-2">
+      <p class="font-bold">{{ userProfile?.name }}</p>
+      <p class="text-sm opacity-60">{{ userProfile?.role?.name }}</p>
+    </div>
+  </div>
+</nav>

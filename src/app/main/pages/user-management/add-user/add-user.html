@@ -1,0 +1,77 @@
+<div class="max-w-4xl mx-auto my-6 p-4 space-y-4">
+    <div class="text-sm breadcrumbs text-base-content/60">
+        <ul>
+            <li><a routerLink="/user-management">User Management</a></li>
+            <li class="font-bold text-base-content">Provision New User Account</li>
+        </ul>
+    </div>
+
+    <div class="bg-base-100 p-8 rounded-box border border-base-200 shadow-sm space-y-6">
+        <div>
+            <h2 class="text-xl font-black text-base-content">Provision Account profile</h2>
+            <p class="text-xs text-base-content/60">Generate an authenticated access point bound directly to functional
+                platform operational units.</p>
+        </div>
+
+        <form [formGroup]="userForm" (ngSubmit)="onSubmit()" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Full Identity Name</span></label>
+                    <input type="text" formControlName="name" placeholder="e.g., Johnathan Doe"
+                        class="input input-bordered w-full" />
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Primary Corporate Email</span></label>
+                    <input type="email" formControlName="email" placeholder="john.doe@domain.com"
+                        class="input input-bordered w-full" />
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Secure Access Password</span></label>
+                    <input type="password" formControlName="password" placeholder="Minimum 8 characters length..."
+                        class="input input-bordered w-full" />
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Initial Account Status</span></label>
+                    <select formControlName="status" class="select select-bordered w-full">
+                        <option value="pending">Pending Validation (Default)</option>
+                        <option value="active">Active System Clearance</option>
+                        <option value="inactive">Suspended / Deactivated Account</option>
+                    </select>
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Access Authority Role</span></label>
+                    <select formControlName="role_id" class="select select-bordered w-full">
+                        <option value="" disabled selected>Select execution clearance layer...</option>
+                        @for (role of roles; track role.id) {
+                        <option [value]="role.id">{{ role.name }}</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Operational Sector Anchor</span></label>
+                    <select formControlName="sector_id" class="select select-bordered w-full">
+                        <option value="" disabled selected>Select operational anchor desk...</option>
+                        @for (sec of sectors; track sec.id) {
+                        <option [value]="sec.id">{{ sec.name }} ({{ sec.shortform }})</option>
+                        }
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="flex justify-end gap-2 border-t border-base-200 pt-4 mt-6">
+                <a routerLink="/user-management" class="btn btn-ghost">Cancel</a>
+                <button type="submit" [disabled]="userForm.invalid || submitting" class="btn btn-primary px-8">
+                    @if (submitting) { <span class="loading loading-spinner loading-xs"></span> }
+                    Save Account Record
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

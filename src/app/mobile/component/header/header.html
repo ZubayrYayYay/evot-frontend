@@ -1,0 +1,9 @@
+<nav class="navbar w-full bg-base-100">
+  <div class="flex-1 px-2 font-bold">{{ currentRouteTitle() || 'eVOT' | t }}</div>
+  <app-theme-toggle /><app-notification-bell [mobile]="true" /><a
+    class="btn btn-ghost btn-circle"
+    routerLink="/mobile/others/profile"
+    [attr.aria-label]="'Open my profile' | t"
+    ><app-avatar [src]="auth.user()?.avatar_url" [name]="auth.user()?.name || 'User'" [size]="36"
+  /></a>
+</nav>

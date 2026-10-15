@@ -1,0 +1,107 @@
+<main class="min-h-screen flex items-center justify-center bg-base-200 p-4 sm:p-8">
+  <section class="card bg-base-100 shadow-sm w-full max-w-2xl" aria-labelledby="setup-title">
+    <div class="card-body gap-5">
+      <img src="/images/logo.png" alt="eVOT" class="w-40 self-center" />
+      <h1 id="setup-title" class="text-2xl font-bold text-center">
+        {{ 'Create Super Admin' | t }}
+      </h1>
+      @if (created()) {
+        <div class="alert alert-success" role="status">
+          {{ 'Super Admin created successfully. Sign in with your new account.' | t }}
+        </div>
+        <a routerLink="/login" class="btn btn-primary">{{ 'Continue to login' | t }}</a>
+      } @else {
+        <p class="text-center">{{ 'Set up the first administrator account for eVOT.' | t }}</p>
+        @if (checking()) {
+          <p class="text-center" role="status">
+            <span class="loading loading-spinner loading-sm"></span>
+            {{ 'Checking setup status...' | t }}
+          </p>
+        }
+        @if (errorMessage()) {
+          <div class="alert alert-error" role="alert">{{ errorMessage() | t }}</div>
+        }
+        @if (!checking() && !available()) {
+          <button type="button" class="btn btn-outline" (click)="checkAvailability()">
+            {{ 'Check again' | t }}
+          </button>
+          <a routerLink="/login" class="link text-center">{{ 'Back to login' | t }}</a>
+        }
+        @if (available()) {
+          <form [formGroup]="profileForm" (ngSubmit)="onSubmit()" class="space-y-4">
+            <fieldset [disabled]="submitting()" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="fieldset"
+                >{{ 'First name' | t
+                }}<input
+                  class="input w-full"
+                  formControlName="firstName"
+                  autocomplete="given-name"
+                  maxlength="100"
+                />
+              </label>
+              <label class="fieldset"
+                >{{ 'Last name' | t
+                }}<input
+                  class="input w-full"
+                  formControlName="lastName"
+                  autocomplete="family-name"
+                  maxlength="100"
+                />
+              </label>
+              <label class="fieldset sm:col-span-2"
+                >{{ 'Email address' | t
+                }}<input
+                  class="input w-full"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="email"
+                  maxlength="255"
+                />
+              </label>
+              <label class="fieldset"
+                >{{ 'Password' | t
+                }}<input
+                  class="input w-full"
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  maxlength="255"
+                  aria-describedby="password-help"
+                />
+              </label>
+              <label class="fieldset"
+                >{{ 'Confirm password' | t
+                }}<input
+                  class="input w-full"
+                  type="password"
+                  formControlName="confirmPassword"
+                  autocomplete="new-password"
+                  aria-describedby="password-match"
+                />
+              </label>
+            </fieldset>
+            <p id="password-help" class="text-sm opacity-70">
+              {{ 'Use at least 8 characters, one uppercase letter and one special character.' | t }}
+            </p>
+            @if (profileForm.hasError('mismatch') && profileForm.controls.confirmPassword.touched) {
+              <p id="password-match" class="text-error text-sm" role="alert">
+                {{ 'Passwords must match.' | t }}
+              </p>
+            }
+            <button
+              type="submit"
+              class="btn btn-primary w-full"
+              [disabled]="profileForm.invalid || submitting()"
+            >
+              @if (submitting()) {
+                <span class="loading loading-spinner loading-sm"></span>
+              }
+              {{ (submitting() ? 'Creating account...' : 'Create Super Admin') | t }}
+            </button>
+          </form>
+        }
+      }
+    </div>
+  </section>
+</main>

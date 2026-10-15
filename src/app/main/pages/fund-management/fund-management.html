@@ -1,0 +1,150 @@
+<div
+  class="bg-base-100 p-6 rounded-box flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-xs border border-base-200">
+  <div>
+    <h1 class="text-2xl font-black tracking-tight text-base-content">Fund Management</h1>
+    <p class="text-sm text-base-content/70">Inject values, modify active pools, and manage institutional master fund
+      configurations</p>
+  </div>
+  <button (click)="openCreateModal()" class="btn btn-primary gap-2 self-stretch sm:self-auto">
+    <ng-icon name="bootstrapPlusCircle" size="16"></ng-icon>
+    <span>Add Capital Value</span>
+  </button>
+</div>
+
+@if (successMessage) {
+<div class="alert alert-success mt-4 text-sm shadow-xs py-3"><span>{{ successMessage }}</span></div>
+}
+
+<div class="mt-4 flex flex-col md:flex-row justify-between gap-4 items-center">
+  <label class="input input-bordered flex items-center gap-2 w-full md:max-w-md">
+    <ng-icon name="bootstrapSearch" class="opacity-50"></ng-icon>
+    <input type="text" placeholder="Search code, name, funding body source..." class="grow"
+      (input)="onSearch($event)" />
+  </label>
+</div>
+
+<div class="mt-6 flex flex-col gap-4">
+  @if (fundsList.length <= 0) { <div
+    class="text-center py-12 bg-base-100 rounded-box border border-dashed border-base-300">
+    <p class="text-base-content/50">No master budget sources logged into system registry pipelines.</p>
+</div>
+} @else {
+@for (fund of fundsList; track fund.id) {
+<div
+  class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-base-200 p-6 rounded-box shadow-xs border border-base-200 hover:border-primary/20 transition-all">
+
+  <div class="flex-1 space-y-2">
+    <div class="flex items-center gap-3 flex-wrap">
+      <span class="badge badge-neutral font-mono text-xs uppercase font-bold">{{ fund.code }}</span>
+      <h2 class="text-xl font-bold tracking-tight text-base-content">{{ fund.name }}</h2>
+      <div class="badge badge-outline text-xs">FY {{ fund.fiscal_year }}</div>
+
+      @if (fund.status === 'active') {
+      <span class="badge badge-success text-xs font-semibold">Active Pool</span>
+      } @else if (fund.status === 'closed') {
+      <span class="badge badge-ghost text-xs font-semibold">Closed Ledger</span>
+      } @else {
+      <span class="badge badge-error text-xs font-semibold">Depleted</span>
+      }
+    </div>
+
+    <p class="text-xs text-base-content/50 font-medium">Allocating Source Body: <span
+        class="text-base-content/80 font-semibold">{{ fund.source }}</span></p>
+    <p class="text-sm text-base-content/70 max-w-2xl">{{ fund.description || 'No specialized system remarks appended to
+      this pool item.' }}</p>
+
+    <div class="pt-2 max-w-md">
+      <div class="flex justify-between text-xs font-mono font-bold mb-1">
+        <span class="text-primary">Allocated (VOTs): RM {{ fund.allocated_amount | number:'1.2-2' }}</span>
+        <span class="text-base-content/60">Available Fluid: RM {{ fund.remaining_balance | number:'1.2-2' }}</span>
+      </div>
+      <progress class="progress progress-primary w-full" [value]="fund.allocated_amount"
+        [max]="fund.total_amount"></progress>
+    </div>
+  </div>
+
+  <div
+    class="flex lg:flex-col items-end gap-2 justify-between border-t lg:border-t-0 pt-4 lg:pt-0 border-base-300 w-full lg:w-auto">
+    <div class="text-right hidden lg:block">
+      <div class="text-xs font-semibold opacity-60 uppercase tracking-wider">Total Registered Value</div>
+      <div class="text-2xl font-black text-base-content">RM {{ fund.total_amount | number:'1.2-2' }}</div>
+    </div>
+    <div class="flex gap-1">
+      <button (click)="openEditModal(fund)" class="btn btn-sm btn-square btn-ghost hover:text-warning"
+        title="Edit Pool Properties"><ng-icon name="bootstrapPen" size="16"></ng-icon></button>
+      <button (click)="deleteFund(fund.id)" [disabled]="fund.allocated_amount > 0"
+        class="btn btn-sm btn-square btn-ghost hover:text-error" title="Delete Master Entry Account"><ng-icon
+          name="bootstrapTrash" size="16"></ng-icon></button>
+    </div>
+  </div>
+
+</div>
+}
+}
+</div>
+
+@if (isModalOpen) {
+<div class="modal modal-open">
+  <div class="modal-box max-w-xl">
+    <h3 class="text-lg font-black tracking-tight">{{ isEditing ? 'Edit Active Master Budget Details' : 'Register New
+      Institutional Fund Capital' }}</h3>
+    @if (errorMessage) { <div class="alert alert-error text-xs shadow-xs py-2 my-2"><span>{{ errorMessage }}</span>
+    </div> }
+
+    <form [formGroup]="fundForm" (ngSubmit)="onSubmit()" class="space-y-4 mt-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Master Fund Code</legend>
+          <input type="text" formControlName="code" placeholder="e.g., KPT-Khas-2026"
+            class="input input-bordered w-full" />
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Fiscal Year Tracker</legend>
+          <input type="number" formControlName="fiscal_year" placeholder="2026" class="input input-bordered w-full" />
+        </fieldset>
+      </div>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Budget Account Name</legend>
+        <input type="text" formControlName="name" placeholder="e.g., Peruntukan Khas Mengurus Politeknik"
+          class="input input-bordered w-full" />
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Funding Agency / Source Body</legend>
+        <input type="text" formControlName="source" placeholder="e.g., Kementerian Pendidikan Tinggi (KPT)"
+          class="input input-bordered w-full" />
+      </fieldset>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Total Value Pool Capital (RM)</legend>
+          <input type="number" formControlName="total_amount" placeholder="0.00" class="input input-bordered w-full" />
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Pool Tracking Status</legend>
+          <select formControlName="status" class="select select-bordered w-full">
+            <option value="active">Active Pool (Open to Allocations)</option>
+            <option value="closed">Closed Account (Locked Entries)</option>
+            <option value="depleted">Depleted Pool</option>
+          </select>
+        </fieldset>
+      </div>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Internal Allocation Notes / Directives</legend>
+        <textarea formControlName="description"
+          placeholder="Optional notes defining spending parameters or strategic criteria..."
+          class="textarea textarea-bordered h-24 w-full"></textarea>
+      </fieldset>
+
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" (click)="closeModal()">Cancel</button>
+        <button type="submit" [disabled]="fundForm.invalid" class="btn btn-primary">Save Pool Value</button>
+      </div>
+    </form>
+  </div>
+</div>
+}

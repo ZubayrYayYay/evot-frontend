@@ -1,0 +1,154 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto pb-24">
+
+  <!-- Mobile Header Banner -->
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Dana Induk</h1>
+      <p class="text-[11px] text-base-content/70">Kawalan siling dana utama (Master Fund)</p>
+    </div>
+    <span class="badge badge-accent badge-sm font-bold font-mono text-xs">FY 2026</span>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success text-xs shadow-sm py-2">
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error text-xs shadow-sm py-2">
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <!-- Master Pool Macro Ledger Status Card -->
+  <div class="card bg-neutral text-neutral-content shadow-md rounded-xl">
+    <div class="card-body p-5 space-y-4">
+      <div class="flex justify-between items-start">
+        <div class="space-y-0.5">
+          <span class="text-[10px] uppercase tracking-wider text-neutral-content/60 font-bold block">Jumlah Peruntukan Siling Induk</span>
+          <div class="text-3xl font-black tracking-tight font-mono text-base-100">{{ totalSiling | currency:'RM ' }}</div>
+        </div>
+        <div class="text-2xl">🏦</div>
+      </div>
+
+      <!-- Allocation Progress Gauge -->
+      <div class="space-y-1">
+        <div class="flex justify-between text-xs text-neutral-content/80">
+          <span>Siling Diagihkan ({{ allocatedPercent }}%)</span>
+          <span class="font-mono font-bold">{{ totalAllocated | currency:'RM ' }}</span>
+        </div>
+        <progress class="progress progress-accent w-full bg-neutral-content/20" [value]="allocatedPercent" max="100"></progress>
+      </div>
+
+      <!-- Sub Ledger Metrics Footnote Grid -->
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-neutral-content/10 text-[11px] text-neutral-content/70">
+        <div>
+          <span class="block">Baki Bersih Semasa:</span>
+          <span class="font-bold text-accent font-mono text-sm">{{ totalRemaining | currency:'RM ' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Action: Provision/Top-Up Master Siling -->
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/60 border-b border-base-200 pb-2 mb-3">
+        Daftar Dana Induk Baharu
+      </h3>
+
+      <form [formGroup]="fundForm" (ngSubmit)="onSubmit()" class="space-y-4">
+        <!-- Input: Code -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Kod Dana Unik</legend>
+          <input type="text" formControlName="code" placeholder="e.g., MF-2026-KPT" class="input input-sm input-bordered w-full" />
+        </fieldset>
+
+        <!-- Input: Name -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Nama Ledger / Kumpulan Wang</legend>
+          <input type="text" formControlName="name" placeholder="e.g., Bantuan Mengurus Kewangan" class="input input-sm input-bordered w-full" />
+        </fieldset>
+
+        <!-- Input: Agency Source -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Sumber Agensi Pembiayaan</legend>
+          <input type="text" formControlName="source" placeholder="e.g., KPT" class="input input-sm input-bordered w-full" />
+        </fieldset>
+
+        <!-- Input: Reference Year Select Node -->
+        <div class="grid grid-cols-2 gap-2">
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">Tahun Fiskal</legend>
+            <input type="number" formControlName="fiscal_year" class="input input-sm input-bordered w-full font-mono font-bold" />
+          </fieldset>
+
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">Status</legend>
+            <select formControlName="status" class="select select-sm select-bordered w-full">
+              <option value="active">Active</option>
+              <option value="closed">Closed</option>
+            </select>
+          </fieldset>
+        </div>
+
+        <!-- Input: Siling -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Amaun Dana Siling</legend>
+          <div class="input input-sm input-bordered flex items-center gap-1 w-full">
+            <span class="text-xs text-base-content/40 font-bold">RM</span>
+            <input type="number" formControlName="total_amount" class="grow font-mono" placeholder="0.00" step="0.01" />
+          </div>
+        </fieldset>
+
+        <!-- Input: Description -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold font-mono">Nota Tambahan</legend>
+          <textarea formControlName="description" placeholder="Optional notes..." class="textarea textarea-sm textarea-bordered h-16 w-full"></textarea>
+        </fieldset>
+
+        <!-- Form Navigation Trigger Button Row -->
+        <button type="submit" [disabled]="fundForm.invalid || isLoading" class="btn btn-neutral btn-sm w-full shadow-md mt-1">
+          {{ isLoading ? 'Memproses...' : 'Simpan & Luluskan Siling Induk' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Master Log Historical Audit Entries Trail -->
+  <div class="space-y-2">
+    <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50 px-1">Senarai Dana Induk Aktif</h3>
+
+    <div class="space-y-2">
+      @for (fund of fundsList; track fund.id) {
+        <div class="bg-base-100 p-3 rounded-xl border border-base-300 shadow-sm flex justify-between items-center">
+          <div class="space-y-0.5 max-w-[70%]">
+            <div class="font-bold text-xs text-success">{{ fund.code }} - {{ fund.name }}</div>
+            <p class="text-[10px] text-base-content/50 font-mono">Sumber: {{ fund.source }} • FY{{ fund.fiscal_year }}</p>
+          </div>
+          <div class="text-right shrink-0 flex items-center gap-2">
+            <div>
+              <div class="text-xs font-black font-mono text-neutral">{{ fund.total_amount | currency:'RM ' }}</div>
+              <span class="badge badge-xs font-semibold scale-90 origin-right border-none"
+                    [ngClass]="{
+                      'bg-success/20 text-success': fund.status === 'active',
+                      'bg-base-300 text-base-content/75': fund.status !== 'active'
+                    }">
+                {{ fund.status }}
+              </span>
+            </div>
+            <button (click)="deleteFund(fund.id)" class="btn btn-square btn-ghost btn-xs text-error">
+              ❌
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <div class="bg-base-100 p-6 rounded-xl border border-base-300 shadow-sm text-center text-xs text-base-content/50 italic">
+          Tiada dana utama ditemui.
+        </div>
+      }
+    </div>
+  </div>
+
+</div>

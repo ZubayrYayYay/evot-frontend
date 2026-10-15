@@ -1,0 +1,6 @@
+:host { display: block; }
+.fund-panel, .fund-stat { border: 1px solid var(--color-base-300); background: var(--color-base-100); border-radius: 1rem; padding: 1.25rem; }
+.fund-stat span { font-size: .875rem; opacity: .7; }
+.fund-stat strong { display: block; margin: .6rem 0; font-size: clamp(1.4rem, 2vw, 2rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fund-stat p { font-size: .75rem; opacity: .6; }
+.modal-box { max-height: min(90dvh, 850px); }

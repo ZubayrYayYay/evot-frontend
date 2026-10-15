@@ -1,0 +1,8 @@
+<div class="dock">
+  @for (item of visibleItems; track item.name) {
+    <button [routerLink]="item.link" routerLinkActive="dock-active">
+      <ng-icon [name]="item.icon" />
+      <span class="dock-label">{{ item.name | t }}</span>
+    </button>
+  }
+</div>

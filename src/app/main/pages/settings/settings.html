@@ -1,0 +1,123 @@
+<div class="settings-page">
+  <header>
+    <p class="text-sm font-semibold text-primary">{{ 'MAKE EVOT YOURS' | t }}</p>
+    <h1 class="text-3xl font-bold mt-1">{{ 'Settings' | t }}</h1>
+    <p class="opacity-70 mt-2">{{ 'Manage appearance and how you receive updates.' | t }}</p>
+  </header>
+  @if (error()) {
+    <div class="alert alert-error mt-4" role="alert">
+      {{ error() | t
+      }}<button class="btn btn-sm" (click)="load()" [disabled]="busy()">{{ 'Retry' | t }}</button>
+    </div>
+  }
+  @if (message()) {
+    <p class="text-success mt-4" role="status">{{ message() | t }}</p>
+  }
+
+  <section class="settings-panel">
+    <h2 class="text-xl font-bold">{{ 'Language' | t }}</h2>
+    <p class="opacity-70 mt-2">
+      {{ 'Choose the language used throughout eVOT. Saved to your account and this device.' | t }}
+    </p>
+    <label class="block mt-4"
+      >{{ 'Display language' | t
+      }}<select
+        class="select w-full mt-2"
+        [value]="i18n.language()"
+        [disabled]="languageBusy()"
+        (change)="saveLanguage($any($event.target).value, $any($event.target))"
+      >
+        <option value="en">{{ 'English' | t }}</option>
+        <option value="ms">{{ 'Bahasa Melayu' | t }}</option>
+      </select>
+    </label>
+  </section>
+  <section class="settings-panel">
+    <h2 class="text-xl font-bold">{{ 'Appearance' | t }}</h2>
+    <p class="opacity-70 mt-2">
+      {{
+        'Saved on this device. The sun and moon button in the header switches between light and dark.'
+          | t
+      }}
+    </p>
+    <div class="theme-options" role="group" [attr.aria-label]="'Color mode' | t">
+      @for (mode of modes; track mode.value) {
+        <button
+          class="theme-option"
+          [class.selected]="theme.preference() === mode.value"
+          [attr.aria-pressed]="theme.preference() === mode.value"
+          (click)="theme.setPreference(mode.value)"
+        >
+          <span
+            class="theme-sample"
+            [class.dark-sample]="mode.value === 'dark'"
+            [class.system-sample]="mode.value === 'system'"
+            ><span></span><span></span></span
+          ><strong>{{ mode.title | t }}</strong
+          ><small>{{ mode.detail | t }}</small>
+          @if (theme.preference() === mode.value) {
+            <span class="text-primary text-sm font-semibold">{{ 'Selected' | t }}</span>
+          }
+        </button>
+      }
+    </div>
+  </section>
+  <section class="settings-panel">
+    <h2 class="text-xl font-bold">{{ 'Notifications' | t }}</h2>
+    <p class="opacity-70 mt-2">
+      {{
+        'Reviewers receive new application alerts. Applicants receive approval and rejection updates. Your inbox always keeps a copy.'
+          | t
+      }}
+    </p>
+    @if (preferences(); as prefs) {
+      <div class="preference-row">
+        <div>
+          <h3 class="font-semibold">{{ 'Email updates' | t }}</h3>
+          <p class="text-sm opacity-70">
+            {{ 'Send application updates to your account email.' | t }}
+          </p>
+          @if (!prefs.email_available) {
+            <p class="text-sm text-warning mt-1">
+              {{ 'Email delivery is awaiting server configuration.' | t }}
+            </p>
+          }
+        </div>
+        <input
+          class="toggle toggle-primary"
+          type="checkbox"
+          [attr.aria-label]="'Email updates' | t"
+          [checked]="prefs.email"
+          [disabled]="busy()"
+          (change)="save('email', $any($event.target).checked)"
+        />
+      </div>
+      <div class="preference-row">
+        <div>
+          <h3 class="font-semibold">{{ 'Android push notifications' | t }}</h3>
+          <p class="text-sm opacity-70">
+            {{ 'Show an alert on your phone, including when the app is closed.' | t }}
+          </p>
+          @if (!runtime.native) {
+            <p class="text-sm mt-1 opacity-70">
+              {{ 'Enable this from Settings in the Android app.' | t }}
+            </p>
+          } @else if (!prefs.push_available) {
+            <p class="text-sm text-warning mt-1">
+              {{ 'Push delivery is awaiting Firebase configuration.' | t }}
+            </p>
+          }
+        </div>
+        <button
+          class="btn btn-outline btn-sm shrink-0"
+          [disabled]="busy() || !runtime.native || (!prefs.push && !prefs.push_available)"
+          (click)="save('push', !prefs.push)"
+        >
+          {{ (busy() ? 'Saving…' : prefs.push ? 'Disable' : 'Enable on phone') | t }}
+        </button>
+      </div>
+    } @else if (!error()) {
+      <p class="mt-4" role="status">{{ 'Loading preferences…' | t }}</p>
+    }
+  </section>
+</div>

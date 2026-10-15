@@ -1,0 +1,505 @@
+<div class="workspace">
+  <header class="page-heading">
+    <div>
+      <h1>{{ title | t }}</h1>
+      <p class="muted mt-2">
+        {{
+          (isVot
+            ? 'Set aside part of a master fund for a spending category (VOT).'
+            : 'Give each department a budget from a VOT allocation.'
+          ) | t
+        }}
+      </p>
+    </div>
+    <button
+      class="btn btn-primary"
+      *appCan="'create_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
+      (click)="open()"
+    >
+      + {{ (isVot ? 'Add VOT allocation' : 'Allocate to department') | t }}
+    </button>
+  </header>
+  <section class="panel" [attr.aria-label]="'Budget allocation steps' | t">
+    <nav class="flow" [attr.aria-label]="'Budget flow' | t">
+      <a *appCan="'view_master_fund'" [routerLink]="masterLink">{{ '1. Master fund' | t }}</a
+      ><span aria-hidden="true">→</span>
+      @if (isVot) {
+        <strong aria-current="step">{{ '2. VOT budget' | t }}</strong>
+      } @else {
+        <a *appCan="'view_vot_allocation'" [routerLink]="votLink">{{ '2. VOT budget' | t }}</a>
+      }
+      <span aria-hidden="true">→</span>
+      @if (!isVot) {
+        <strong aria-current="step">{{ '3. Department allocation' | t }}</strong>
+      } @else {
+        <a *appCan="'view_sector_allocation'" [routerLink]="sectorLink">{{
+          '3. Department allocation' | t
+        }}</a>
+      }
+      <span aria-hidden="true">→</span
+      ><a *appCan="'view_fund_application'" [routerLink]="applicationLink">{{
+        '4. Fund application' | t
+      }}</a>
+    </nav>
+    <p class="muted mt-3">
+      {{
+        (isVot
+          ? 'Allocating a budget makes it available for departments. It does not record a payment.'
+          : 'Departments are called sectors in the system. Approved applications reduce their available budget; pending applications do not reserve it.'
+        ) | t
+      }}
+    </p>
+  </section>
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() | t }}</div>
+  }
+  @if (optionsError()) {
+    <div class="alert alert-warning" role="alert">
+      <span>{{ optionsError() | t }}</span
+      ><button class="btn btn-sm" (click)="loadOptions()">{{ 'Retry choices' | t }}</button>
+    </div>
+  }
+  <section class="panel">
+    <div class="filters">
+      <label class="field"
+        ><span>{{ 'Search {0}' | t: [(isVot ? 'VOT allocations' : 'departments') | t] }}</span
+        ><input
+          type="search"
+          class="input"
+          [formControl]="search"
+          [placeholder]="(isVot ? 'VOT code or name' : 'Department name or abbreviation') | t"
+      /></label>
+      <label class="field"
+        ><span>{{ parentName | t }}</span
+        ><select
+          class="select"
+          [value]="filter()"
+          (change)="changeFilter($any($event.target).value)"
+          [disabled]="optionsLoading() || !!optionsError()"
+        >
+          <option value="" [selected]="!filter()">
+            {{ 'All {0}' | t: [(isVot ? 'master funds' : 'VOT budgets') | t] }}
+          </option>
+          @for (parent of parents(); track parent.id) {
+            <option [value]="parent.id" [selected]="filter() === '' + parent.id">
+              {{ parent.label }}
+            </option>
+          }
+        </select></label
+      >
+      <button
+        class="btn btn-ghost"
+        (click)="clearFilters()"
+        [disabled]="!filter() && !search.value"
+      >
+        {{ 'Clear filters' | t }}
+      </button>
+    </div>
+    @if (loading()) {
+      <div class="state" role="status">
+        <span class="loading loading-spinner"></span>{{ 'Loading allocations…' | t }}
+      </div>
+    } @else if (listError()) {
+      <div class="state" role="alert">
+        <p>{{ listError() | t }}</p>
+        <button class="btn btn-outline" (click)="load()">{{ 'Try again' | t }}</button>
+      </div>
+    } @else if (!rows().length) {
+      <div class="state">
+        <h2>
+          {{ (search.value || filter() ? 'No matching allocations' : 'No allocations yet') | t }}
+        </h2>
+        <p class="muted">
+          {{
+            (search.value || filter()
+              ? 'Try another search or clear your filters.'
+              : isVot
+                ? 'Create a master fund first, then assign an amount to a VOT category.'
+                : 'Create a VOT budget first, then allocate an amount to a department.'
+            ) | t
+          }}
+        </p>
+        @if (
+          search.value ||
+          filter() ||
+          auth.hasPermission('create_' + (isVot ? 'vot_allocation' : 'sector_allocation'))
+        ) {
+          <button
+            class="btn btn-outline"
+            (click)="search.value || filter() ? clearFilters() : open()"
+          >
+            {{ (search.value || filter() ? 'Clear filters' : 'Create an allocation') | t }}
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="muted my-4">
+        {{ 'Matching allocations: {0} · Amounts in Malaysian ringgit (RM)' | t: [total()] }}
+      </p>
+      <div class="desktop-list">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width: 24%">
+                {{ (isVot ? 'VOT / Master fund' : 'Department / VOT') | t }}
+              </th>
+              <th>{{ 'Total allocation' | t }}</th>
+              <th>{{ usedLabel | t }}</th>
+              <th>{{ 'Available' | t }}</th>
+              <th style="width: 24%">{{ 'Actions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <td>
+                  <p class="text-xs opacity-60">{{ row.code }}</p>
+                  <strong>{{ row.name }}</strong>
+                  <p class="muted mt-1">
+                    {{ row.parent }}
+                    @if (row.year) {
+                      · {{ row.year }}
+                    }
+                  </p>
+                </td>
+                <td class="money">{{ row.amount | money: 'MYR' : 'RM ' }}</td>
+                <td>
+                  <span class="money">{{ row.used | money: 'MYR' : 'RM ' }}</span
+                  ><progress
+                    class="progress progress-primary mt-2"
+                    [value]="progress(row)"
+                    max="100"
+                    [attr.aria-label]="'{0} for {1}' | t: [usedLabel | t, row.name]"
+                  ></progress>
+                </td>
+                <td class="money font-semibold">{{ row.remaining | money: 'MYR' : 'RM ' }}</td>
+                <td>
+                  <div class="actions">
+                    <button
+                      class="btn btn-sm btn-ghost"
+                      *appCan="'update_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
+                      (click)="open(row)"
+                      [attr.aria-label]="'Edit {0}' | t: [row.name]"
+                    >
+                      {{ 'Edit' | t }}</button
+                    ><button
+                      class="btn btn-sm btn-ghost text-error"
+                      *appCan="'delete_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
+                      (click)="askDelete(row)"
+                      [disabled]="!canDelete(row)"
+                      [attr.aria-label]="'Delete {0}' | t: [row.name]"
+                    >
+                      {{ 'Delete' | t }}
+                    </button>
+                  </div>
+                  @if (isVot) {
+                    <a
+                      class="link text-sm mt-2 inline-block"
+                      *appCan="'view_sector_allocation'"
+                      [routerLink]="sectorLink"
+                      [queryParams]="{ preselected_vot_id: row.id }"
+                      >{{ 'Allocate to departments →' | t }}</a
+                    >
+                  } @else {
+                    <a
+                      class="link text-sm mt-2 inline-block"
+                      *appCan="'view_fund_application'"
+                      [routerLink]="applicationLink"
+                      [queryParams]="{ allocation_id: row.id }"
+                      >{{ 'Apply for funds →' | t }}</a
+                    >
+                  }
+                  @if (!canDelete(row)) {
+                    <p class="muted mt-2">{{ 'In use; deletion unavailable.' | t }}</p>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-list">
+        @for (row of rows(); track row.id) {
+          <article class="panel record">
+            <div>
+              <p class="muted">
+                {{ row.code }}
+                @if (row.year) {
+                  · {{ row.year }}
+                }
+              </p>
+              <h2>{{ row.name }}</h2>
+              <p class="muted mt-1">{{ row.parent }}</p>
+            </div>
+            <dl class="numbers">
+              <div>
+                <dt>{{ 'Total allocation' | t }}</dt>
+                <dd>{{ row.amount | money: 'MYR' : 'RM ' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'Available' | t }}</dt>
+                <dd>{{ row.remaining | money: 'MYR' : 'RM ' }}</dd>
+              </div>
+            </dl>
+            <div>
+              <p class="muted">{{ usedLabel | t }}: {{ row.used | money: 'MYR' : 'RM ' }}</p>
+              <progress
+                class="progress progress-primary"
+                [value]="progress(row)"
+                max="100"
+                [attr.aria-label]="'{0} for {1}' | t: [usedLabel | t, row.name]"
+              ></progress>
+            </div>
+            <div class="actions">
+              <button
+                class="btn btn-sm btn-outline"
+                *appCan="'update_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
+                (click)="open(row)"
+              >
+                {{ 'Edit' | t }}</button
+              ><button
+                class="btn btn-sm btn-ghost text-error"
+                *appCan="'delete_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
+                (click)="askDelete(row)"
+                [disabled]="!canDelete(row)"
+              >
+                {{ 'Delete' | t }}
+              </button>
+            </div>
+            @if (!canDelete(row)) {
+              <p class="muted">{{ 'In use; deletion unavailable.' | t }}</p>
+            }
+            @if (isVot) {
+              <a
+                class="link text-sm"
+                *appCan="'view_sector_allocation'"
+                [routerLink]="sectorLink"
+                [queryParams]="{ preselected_vot_id: row.id }"
+                >{{ 'Allocate to departments →' | t }}</a
+              >
+            } @else {
+              <a
+                class="link text-sm"
+                *appCan="'view_fund_application'"
+                [routerLink]="applicationLink"
+                [queryParams]="{ allocation_id: row.id }"
+                >{{ 'Apply for funds →' | t }}</a
+              >
+            }
+          </article>
+        }
+      </div>
+      <footer class="pager">
+        <span class="muted">{{ 'Page {0} of {1}' | t: [page(), totalPages] }}</span>
+        <div class="actions">
+          <button
+            class="btn btn-sm btn-outline"
+            [disabled]="page() === 1"
+            (click)="changePage(page() - 1)"
+          >
+            {{ 'Previous' | t }}</button
+          ><button
+            class="btn btn-sm btn-outline"
+            [disabled]="page() >= totalPages"
+            (click)="changePage(page() + 1)"
+          >
+            {{ 'Next' | t }}
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+</div>
+<dialog #editor class="modal" aria-labelledby="allocation-title" (cancel)="close($event)">
+  <div class="modal-box">
+    <h2 id="allocation-title">
+      {{
+        (editing() ? 'Edit allocation' : isVot ? 'Add VOT allocation' : 'Allocate to department')
+          | t
+      }}
+    </h2>
+    <p class="muted mt-2">
+      {{
+        (editing()
+          ? 'Enter the new total allocation, not the amount to add.'
+          : 'Choose where the budget comes from, then enter the amount to allocate.'
+        ) | t
+      }}
+    </p>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (formError()) {
+        <div class="alert alert-error" role="alert">{{ formError() | t }}</div>
+      }
+      @if (optionsLoading()) {
+        <p role="status">{{ 'Loading budget choices…' | t }}</p>
+      } @else if (optionsError()) {
+        <div role="alert">
+          <p>{{ optionsError() | t }}</p>
+          <button type="button" class="btn btn-sm" (click)="loadOptions()">
+            {{ 'Retry choices' | t }}
+          </button>
+        </div>
+      } @else if (!parents().length) {
+        <p class="budget-context">
+          {{
+            'No {0} available. Close this form and create one first.'
+              | t: [(isVot ? 'master funds' : 'VOT budgets') | t]
+          }}
+        </p>
+      }
+      <label class="field"
+        ><span>1. {{ parentName | t }} *</span
+        ><select class="select" formControlName="parent_id">
+          <option value="">{{ 'Choose a {0}' | t: [parentName | t] }}</option>
+          @for (parent of parents(); track parent.id) {
+            <option [value]="parent.id">{{ parent.label }}</option>
+          }
+        </select>
+        @if (invalid('parent_id')) {
+          <span class="field-error">{{ 'Choose the source budget.' | t }}</span>
+        }
+      </label>
+      @if (editing()) {
+        <p class="muted">
+          {{
+            'The source {0} cannot be changed after creation.'
+              | t: [(isVot ? 'fund and VOT code' : 'VOT and department') | t]
+          }}
+        </p>
+      }
+      @if (isVot) {
+        <div class="form-grid">
+          <label class="field"
+            ><span>{{ '2. VOT code *' | t }}</span
+            ><input
+              class="input"
+              formControlName="code"
+              [placeholder]="'e.g. V21000' | t"
+              maxlength="50"
+            />
+            @if (invalid('code')) {
+              <span class="field-error">{{ 'Enter a VOT code (up to 50 characters).' | t }}</span>
+            }</label
+          ><label class="field"
+            ><span>{{ 'VOT name *' | t }}</span
+            ><input
+              class="input"
+              formControlName="name"
+              [placeholder]="'e.g. Travel and transport' | t"
+              maxlength="255"
+            />
+            @if (invalid('name')) {
+              <span class="field-error">{{ 'Enter a name for this spending category.' | t }}</span>
+            }
+          </label>
+        </div>
+      } @else {
+        <label class="field"
+          ><span>{{ '2. Department (sector) *' | t }}</span
+          ><select class="select" formControlName="sector_id">
+            <option value="">{{ 'Choose a department' | t }}</option>
+            @if (missingEditingDepartment; as department) {
+              <option [value]="department.sectorId">{{ department.name }}</option>
+            }
+            @for (department of departmentOptions(); track department.id) {
+              <option [value]="department.id">{{ department.name }}</option>
+            }
+          </select>
+          @if (invalid('sector_id')) {
+            <span class="field-error">{{ 'Choose a department.' | t }}</span>
+          }
+        </label>
+        @if (!optionsLoading() && !optionsError() && !departmentOptions().length) {
+          <p class="muted">
+            {{ 'No active departments available. Add one in Sector Management first.' | t }}
+          </p>
+        }
+      }
+      <label class="field"
+        ><span>{{
+          '3. {0} (RM) *' | t: [(editing() ? 'New total allocation' : 'Amount to allocate') | t]
+        }}</span
+        ><input
+          class="input"
+          inputmode="decimal"
+          formControlName="amount"
+          placeholder="0.00"
+          aria-describedby="allocation-amount-help"
+        />
+        @if (amountProblem || invalid('amount')) {
+          <span class="field-error" role="status">{{
+            amountProblem || 'Enter a valid amount.' | t
+          }}</span>
+        }
+      </label>
+      <div class="budget-context" id="allocation-amount-help">
+        <p>
+          {{ 'Minimum:' | t }}<strong>{{ minimum | money: 'MYR' : 'RM ' }}</strong
+          >{{ (editing() ? ' (already assigned or committed)' : '') | t }}
+        </p>
+        @if (selectedParent) {
+          <p class="mt-1">
+            {{ 'Maximum total:' | t }}<strong>{{ maximum | money: 'MYR' : 'RM ' }}</strong>
+          </p>
+          @if (form.controls.amount.value && !amountProblem) {
+            <p class="mt-2">
+              {{ 'Left in {0} after saving:' | t: [parentName | t]
+              }}<strong>{{ remainingAfter | money: 'MYR' : 'RM ' }}</strong>
+            </p>
+          }
+        }
+        <p class="muted mt-2">{{ 'The server checks the latest balance when you save.' | t }}</p>
+      </div>
+      <label class="field"
+        ><span>{{ 'Notes (optional)' | t }}</span
+        ><textarea
+          class="textarea"
+          rows="3"
+          formControlName="notes"
+          [placeholder]="'Add context for this allocation' | t"
+        ></textarea>
+      </label>
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="close()">
+          {{ 'Cancel' | t }}</button
+        ><button
+          class="btn btn-primary"
+          type="submit"
+          [disabled]="saving() || optionsLoading() || !!optionsError() || !parents().length"
+        >
+          {{ (saving() ? 'Saving…' : editing() ? 'Save changes' : 'Create allocation') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog
+  #confirmation
+  class="modal"
+  aria-labelledby="delete-allocation-title"
+  (cancel)="cancelDelete($event)"
+>
+  <div class="modal-box">
+    <h2 id="delete-allocation-title">{{ 'Delete this allocation?' | t }}</h2>
+    <p class="mt-3">
+      {{ 'Delete' | t }}<strong>{{ deletingRow()?.code }} — {{ deletingRow()?.name }}</strong
+      >?
+    </p>
+    <p class="muted mt-2">
+      {{
+        '{0} will become available in the parent budget. This cannot be undone.'
+          | t: [deletingRow()?.amount | money: 'MYR' : 'RM ']
+      }}
+    </p>
+    @if (deleteError()) {
+      <div class="alert alert-error mt-3" role="alert">{{ deleteError() | t }}</div>
+    }
+    <div class="modal-action">
+      <button class="btn btn-ghost" [disabled]="deleting()" (click)="cancelDelete()">
+        {{ 'Keep allocation' | t }}</button
+      ><button class="btn btn-error" [disabled]="deleting()" (click)="remove()">
+        {{ (deleting() ? 'Deleting…' : 'Delete allocation') | t }}
+      </button>
+    </div>
+  </div>
+</dialog>

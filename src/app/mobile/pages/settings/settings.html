@@ -1,0 +1,101 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto">
+
+  <!-- Mobile Header Banner -->
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Tetapan Sistem</h1>
+      <p class="text-[11px] text-base-content/70">Konfigurasi global & parameter eVOT</p>
+    </div>
+    <div class="badge badge-neutral font-mono font-bold text-xs">Konfig</div>
+  </div>
+
+  <!-- Section 1: Core Fiscal Parameters Card -->
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/50 border-b border-base-200 pb-2 mb-3">
+        Konfigurasi Fiskal & Siling
+      </h3>
+
+      <form class="space-y-4">
+        <!-- Input: Global Target Year -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Tahun Fiskal Aktif Global</legend>
+          <select class="select select-sm select-bordered w-full font-mono font-bold">
+            <option>2025</option>
+            <option selected>2026 (Semasa)</option>
+            <option>2027 (Hadapan)</option>
+          </select>
+        </fieldset>
+
+        <!-- Input: Hard ceiling limit check value -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Had Siling Notifikasi Sektor</legend>
+          <div class="input input-sm input-bordered flex items-center gap-1 w-full">
+            <span class="text-xs text-base-content/40 font-bold">RM</span>
+            <input type="number" class="grow font-mono font-semibold" value="10000" step="1000" />
+          </div>
+          <p class="fieldset-label text-[9px] text-base-content/50">Sistem akan mencetus amaran jika baki sub-pool berada di bawah nilai ini.</p>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+
+  <!-- Section 2: Engine Operational Integrity Switch Toggles -->
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4 space-y-3">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/50 border-b border-base-200 pb-1">
+        Enjin Kebenaran & Validasi
+      </h3>
+
+      <div class="space-y-3 pt-1">
+        <!-- Toggle 1 -->
+        <label class="label cursor-pointer justify-between p-0 w-full items-start">
+          <div class="space-y-0.5 pr-4">
+            <span class="text-xs font-bold block">Validasi Siling Ketat (Strict Mode)</span>
+            <span class="text-[10px] text-base-content/50 block">Menolak baucar secara automatik jika permohonan melebihi baki sub-pool.</span>
+          </div>
+          <input type="checkbox" checked class="toggle toggle-primary toggle-xs mt-0.5" />
+        </label>
+
+        <div class="border-t border-base-200 my-1"></div>
+
+        <!-- Toggle 2 -->
+        <label class="label cursor-pointer justify-between p-0 w-full items-start">
+          <div class="space-y-0.5 pr-4">
+            <span class="text-xs font-bold block">Wajibkan Lampiran Digital (2FA Trail)</span>
+            <span class="text-[10px] text-base-content/50 block">Menyekat penghantaran borang tuntutan sekiranya tiada kertas kerja PDF dilampirkan.</span>
+          </div>
+          <input type="checkbox" class="toggle toggle-primary toggle-xs mt-0.5" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Localization Preferences -->
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/50 border-b border-base-200 pb-2 mb-3">
+        Antaramuka & Aplikasi
+      </h3>
+
+      <div class="space-y-4">
+        <!-- Theme Selector Element mapped to daisyui -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Mod Tema Visual Peranti</legend>
+          <select class="select select-sm select-bordered w-full text-xs">
+            <option selected>Ikut Tetapan Sistem Telefon</option>
+            <option>Mod Terang (Light Mode)</option>
+            <option>Mod Gelap (Dark Mode)</option>
+            <option>Klasik Korporat (Cyberpunk/Retro)</option>
+          </select>
+        </fieldset>
+
+        <!-- Submission Row Action -->
+        <button type="button" class="btn btn-neutral btn-sm w-full shadow-md text-xs">
+          Simpan Semua Konfigurasi
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

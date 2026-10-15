@@ -1,0 +1,15 @@
+<!-- Open the modal using ID.showModal() method -->
+<dialog [id]="name" class="modal modal-bottom sm:modal-middle">
+  <div class="modal-box">
+    <h3 class="text-lg font-bold">{{ title }}</h3>
+    <p class="py-4">{{ description }}</p>
+    <div class="modal-action">
+      <form method="dialog" class="flex gap-2">
+        <!-- if there is a button in form, it will close the modal -->
+         @for (item of buttons; track $index) {
+          <button class="btn {{ item.class }}" (click)="item.action()">{{ item.text }}</button>
+        }
+      </form>
+    </div>
+  </div>
+</dialog>

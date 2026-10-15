@@ -1,0 +1,106 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto pb-24">
+
+  <!-- Mobile Header Banner -->
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Pengurusan Sektor</h1>
+      <p class="text-[11px] text-base-content/70">Urus profil kluster & ketua jabatan (HoD)</p>
+    </div>
+    <div class="badge badge-neutral font-mono font-bold text-xs">Tetapan</div>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success text-xs shadow-sm py-2">
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error text-xs shadow-sm py-2">
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <!-- Interactive Action: Create/Edit Sector Profile Form Card -->
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/60 border-b border-base-200 pb-2 mb-3">
+        Konfigurasi Profil Sektor
+      </h3>
+
+      <form [formGroup]="sectorForm" (ngSubmit)="onSubmit()" class="space-y-4">
+        <!-- Input: Sector Name Descriptor -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Nama Kluster Sektor</legend>
+          <input type="text" formControlName="name" class="input input-sm input-bordered w-full" placeholder="e.g., Sektor Penyelidikan & Inovasi" />
+        </fieldset>
+
+        <!-- Input: Shortform -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Singkatan Sektor</legend>
+          <input type="text" formControlName="shortform" class="input input-sm input-bordered w-full font-mono" placeholder="e.g., T&I" />
+        </fieldset>
+
+        <!-- Input: Description -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Keterangan / Skop Sektor</legend>
+          <textarea formControlName="description" class="textarea textarea-sm textarea-bordered w-full h-16" placeholder="Butiran skop aktiviti..."></textarea>
+        </fieldset>
+
+        <!-- Status Override System Control Toggles -->
+        <fieldset class="fieldset bg-base-200/50 p-3 rounded-lg border border-base-300">
+          <legend class="fieldset-legend px-1 font-bold">Status Keaktifan</legend>
+          <label class="label cursor-pointer justify-between p-0 w-full">
+            <div class="space-y-0.5 pr-4">
+              <span class="text-xs font-bold block">Sektor Aktif</span>
+              <span class="text-[10px] text-base-content/50 block">Sektor boleh menerima agihan dana.</span>
+            </div>
+            <input type="checkbox" formControlName="is_active" class="toggle toggle-success toggle-xs" />
+          </label>
+        </fieldset>
+
+        <!-- Form Navigation Trigger Button -->
+        <button type="submit" [disabled]="sectorForm.invalid || isLoading" class="btn btn-primary btn-sm w-full shadow-md mt-1">
+          {{ isLoading ? 'Menyimpan...' : 'Simpan Tetapan Sektor' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Active Sectors Summary Inventory Stream -->
+  <div class="space-y-2">
+    <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50 px-1">Senarai Kluster Sektor Berdaftar</h3>
+
+    <div class="space-y-2">
+      @for (sector of sectorsList; track sector.id) {
+        <div class="bg-base-100 p-3 rounded-xl border border-base-300 shadow-sm flex justify-between items-center" [class.opacity-70]="!sector.is_active">
+          <div class="space-y-0.5 max-w-[70%]">
+            <div class="font-bold text-xs truncate">{{ sector.name }} ({{ sector.shortform }})</div>
+            @if (sector.description) {
+              <p class="text-[10px] text-base-content/50 truncate italic">"{{ sector.description }}"</p>
+            }
+          </div>
+          <div class="text-right shrink-0 flex items-center gap-2">
+            <div>
+              <span class="badge badge-xs font-semibold border-none"
+                    [ngClass]="{
+                      'bg-success/20 text-success': sector.is_active,
+                      'bg-neutral/20 text-base-content/70': !sector.is_active
+                    }">
+                {{ sector.is_active ? 'Aktif' : 'Nyahaktif' }}
+              </span>
+            </div>
+            <button (click)="deleteSector(sector.id)" class="btn btn-square btn-ghost btn-xs text-error">
+              ❌
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <div class="bg-base-100 p-6 rounded-xl border border-base-300 shadow-sm text-center text-xs text-base-content/50 italic">
+          Tiada kluster sektor ditemui.
+        </div>
+      }
+    </div>
+  </div>
+
+</div>

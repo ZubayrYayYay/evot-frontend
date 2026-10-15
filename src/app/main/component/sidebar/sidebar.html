@@ -1,0 +1,43 @@
+@for (item of visibleItems; track item.name) {
+  @if (item.child) {
+    <li>
+      <button
+        class="is-drawer-close:tooltip is-drawer-close:tooltip-right is-drawer-open:hidden"
+        [attr.data-tip]="item.name | t"
+        [routerLink]="item.link"
+        routerLinkActive="menu-active"
+      >
+        <ng-icon [name]="item.icon" size="19"></ng-icon>
+        <span class="is-drawer-close:hidden">{{ item.name | t }}</span>
+      </button>
+      <details class="is-drawer-close:hidden">
+        <summary>
+          <ng-icon [name]="item.icon" size="19"></ng-icon>
+          {{ item.name | t }}
+        </summary>
+        <ul>
+          @for (child of visibleChildren(item.child); track child.name) {
+            <li>
+              <a routerLink="{{ child.link }}" routerLinkActive="menu-active">{{
+                child.name | t
+              }}</a>
+            </li>
+          }
+        </ul>
+      </details>
+    </li>
+  } @else {
+    <li>
+      <button
+        class="is-drawer-close:tooltip is-drawer-close:tooltip-right"
+        [attr.data-tip]="item.name | t"
+        [routerLink]="item.link"
+        routerLinkActive="menu-active"
+        (click)="item.name === 'Log Out' ? openLogoutModal() : null"
+      >
+        <ng-icon [name]="item.icon" size="19"></ng-icon>
+        <span class="is-drawer-close:hidden">{{ item.name | t }}</span>
+      </button>
+    </li>
+  }
+}

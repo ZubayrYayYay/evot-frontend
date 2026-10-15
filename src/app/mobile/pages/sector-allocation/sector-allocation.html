@@ -1,0 +1,132 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto pb-28">
+
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Agihan Sektor</h1>
+      <p class="text-[11px] text-base-content/70">Pecahan Siling Sektor daripada Kod VOT</p>
+    </div>
+    <span class="badge badge-secondary badge-sm font-bold">FY 2026</span>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success text-xs shadow-sm py-2">
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error text-xs shadow-sm py-2">
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <!-- Active VOT Limits Breakdown (Horizontal Scrollable) -->
+  <div class="flex gap-3 overflow-x-auto pb-1 snap-x scrollbar-none">
+    @for (vot of votOptions; track vot.id) {
+      <div class="bg-base-100 p-4 rounded-xl border border-base-300 shadow-sm min-w-[75%] snap-center shrink-0">
+        <span class="text-[10px] uppercase font-bold text-base-content/50 font-mono">{{ vot.vot_code }}</span>
+        <div class="text-sm font-semibold truncate">{{ vot.name }}</div>
+        <div class="text-lg font-black text-primary tracking-tight mt-1">{{ vot.amount | currency:'RM ' }}</div>
+        @let remaining = vot.amount - vot.allocated_to_sectors;
+        <div class="flex justify-between text-[10px] text-base-content/60 mt-1">
+          <span>Diagih: {{ vot.allocated_to_sectors | currency:'RM ' }}</span>
+          <span class="font-bold">Baki: {{ remaining | currency:'RM ' }}</span>
+        </div>
+      </div>
+    } @empty {
+      <div class="bg-base-100 p-4 rounded-xl border border-base-300 shadow-sm w-full text-center text-xs text-base-content/50 italic">
+        Tiada kod VOT aktif ditemui.
+      </div>
+    }
+  </div>
+
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/60 border-b border-base-200 pb-2 mb-2">
+        Agih Dana Siling Sektor
+      </h3>
+
+      <form [formGroup]="allocationForm" (ngSubmit)="onSubmit()" class="space-y-3">
+        <!-- Choose VOT source dropdown -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Pilih Sumber Kod VOT</legend>
+          <select formControlName="vot_allocation_id" class="select select-sm select-bordered w-full">
+            <option value="" disabled selected>Pilih Kod VOT</option>
+            @for (vot of votOptions; track vot.id) {
+              @let rem = vot.amount - vot.allocated_to_sectors;
+              <option [value]="vot.id">{{ vot.vot_code }} - {{ vot.name }} (Baki: {{ rem | currency:'RM ' }})</option>
+            }
+          </select>
+        </fieldset>
+
+        <!-- Pilih Kluster Jabatan / Sektor -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Pilih Kluster Jabatan / Sektor</legend>
+          <select formControlName="sector_id" class="select select-sm select-bordered w-full">
+            <option value="" disabled selected>Pilih Sektor Pengguna</option>
+            @for (sector of sectors; track sector.id) {
+              <option [value]="sector.id">{{ sector.name }}</option>
+            }
+          </select>
+        </fieldset>
+
+        <!-- Jumlah Dana Siling Sektor -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Jumlah Dana Siling Sektor</legend>
+          <div class="input input-sm input-bordered flex items-center gap-1 w-full">
+            <span class="text-xs text-base-content/40 font-bold">RM</span>
+            <input type="number" formControlName="amount" class="grow font-mono" placeholder="0.00" step="0.01" />
+          </div>
+          <p class="fieldset-label text-[9px] text-base-content/50">Dana dipotong terus dari baki bersih peruntukan VOT.</p>
+        </fieldset>
+
+        <!-- Remarks -->
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend">Nota / Catatan</legend>
+          <textarea formControlName="remarks" placeholder="Catatan tambahan..." class="textarea textarea-sm textarea-bordered h-16 w-full"></textarea>
+        </fieldset>
+
+        <button type="submit" [disabled]="allocationForm.invalid || isLoading" class="btn btn-primary btn-sm w-full shadow-md mt-1">
+          {{ isLoading ? 'Memproses...' : 'Luluskan Siling Sektor' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="space-y-3">
+    <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50 px-1">Senarai Siling Sektor Aktif</h3>
+
+    <div class="space-y-2">
+      @for (alloc of allocationList; track alloc.id) {
+        <div class="bg-base-100 p-4 rounded-xl border border-base-300 shadow-sm space-y-2">
+          <div class="flex justify-between items-start">
+            <div>
+              <h4 class="font-bold text-xs">{{ alloc.sector?.name }}</h4>
+              <p class="text-[10px] text-base-content/40">VOT: {{ alloc.vot_allocation?.vot_code }} ({{ alloc.vot_allocation?.name }})</p>
+              @if (alloc.remarks) {
+                <p class="text-[9px] text-base-content/50 italic mt-0.5">"{{ alloc.remarks }}"</p>
+              }
+            </div>
+            <div class="text-right flex items-center gap-2">
+              <span class="text-xs font-black text-primary font-mono">{{ alloc.amount | currency:'RM ' }}</span>
+              <button (click)="deleteAllocation(alloc.id)" class="btn btn-square btn-ghost btn-xs text-error">
+                ❌
+              </button>
+            </div>
+          </div>
+          @let spentPct = alloc.amount > 0 ? Math.round((alloc.spent_amount / alloc.amount) * 100) : 0;
+          <progress class="progress progress-primary w-full h-1.5" [value]="spentPct" max="100"></progress>
+          <div class="flex justify-between text-[10px] opacity-70 font-medium">
+            <span>Digunakan: {{ alloc.spent_amount | currency:'RM ' }} ({{ spentPct }}%)</span>
+            <span>Baki: {{ alloc.remaining_balance | currency:'RM ' }}</span>
+          </div>
+        </div>
+      } @empty {
+        <div class="bg-base-100 p-6 rounded-xl border border-base-300 shadow-sm text-center text-xs text-base-content/50 italic">
+          Tiada peruntukan sektor direkodkan.
+        </div>
+      }
+    </div>
+  </div>
+
+</div>

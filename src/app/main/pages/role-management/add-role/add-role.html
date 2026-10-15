@@ -1,0 +1,79 @@
+<div class="max-w-5xl mx-auto my-6 space-y-6">
+    <div class="text-sm breadcrumbs text-base-content/60">
+        <ul>
+            <li><a routerLink="/role-management">Role Management</a></li>
+            <li class="text-base-content font-semibold">Create New Role</li>
+        </ul>
+    </div>
+
+    <div class="bg-base-100 p-8 rounded-box shadow-sm border border-base-200 space-y-6">
+        <div>
+            <h2 class="text-2xl font-black tracking-tight text-base-content">Create New System Role</h2>
+            <p class="text-sm text-base-content/70">Assign unique designations and select system capabilities grouped by
+                module boundaries.</p>
+        </div>
+
+        <form [formGroup]="roleForm" (ngSubmit)="onSubmit()" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Role Name</span></label>
+                    <input type="text" formControlName="name" placeholder="e.g., Support Specialist"
+                        class="input input-bordered w-full" />
+                </div>
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Description</span></label>
+                    <input type="text" formControlName="description"
+                        placeholder="What parts of the system can this role touch?"
+                        class="input input-bordered w-full" />
+                </div>
+            </div>
+
+            <div class="space-y-6 pt-4 border-t border-base-200">
+                <div>
+                    <h3 class="text-lg font-bold text-base-content mb-1">System Capabilities Grid</h3>
+                    <p class="text-xs text-base-content/60">Toggle switches to explicitly authorize module actions.</p>
+                </div>
+
+                @for (module of groupedModules; track module.id) {
+                <div class="bg-base-200/30 p-5 rounded-2xl border border-base-200/70 space-y-3">
+                    <div class="flex flex-col">
+                        <span class="font-black text-sm tracking-wide uppercase text-secondary">{{ module.name }}</span>
+                        @if (module.description) {
+                        <span class="text-xs text-base-content/50 mt-0.5">{{ module.description }}</span>
+                        }
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        @for (perm of module.permissions; track perm.id) {
+                        <div
+                            class="flex items-center justify-between p-4 bg-base-100 hover:bg-base-200/50 rounded-xl border border-base-200/60 transition-colors">
+                            <div class="flex flex-col select-none pr-2">
+                                <span class="font-semibold text-xs text-base-content">{{ perm.name }}</span>
+                                <span class="text-[11px] text-base-content/50 mt-0.5">{{ perm.description || 'No direct
+                                    notes' }}</span>
+                            </div>
+                            <input type="checkbox" class="toggle toggle-primary toggle-sm"
+                                (change)="onPermissionToggle($event, perm.id)" />
+                        </div>
+                        } @empty {
+                        <div class="col-span-full text-xs text-base-content/40 italic py-1">No permissions assigned to
+                            this module.</div>
+                        }
+                    </div>
+                </div>
+                } @empty {
+                <div class="text-center py-8 bg-base-200/40 rounded-xl border border-dashed border-base-300">
+                    <p class="text-sm text-base-content/40 italic">No system modules loaded from records.</p>
+                </div>
+                }
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-base-200 pt-6">
+                <a routerLink="/role-management" class="btn btn-ghost">Cancel & Go Back</a>
+                <button type="submit" [disabled]="roleForm.invalid" class="btn btn-primary px-10 shadow-md">
+                    Save & Publish Role
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

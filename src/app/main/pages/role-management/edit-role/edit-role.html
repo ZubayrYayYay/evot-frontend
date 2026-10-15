@@ -1,0 +1,97 @@
+<div class="max-w-6xl mx-auto my-6 p-4 space-y-6">
+
+    <div class="text-sm breadcrumbs text-base-content/60">
+        <ul>
+            <li><a routerLink="/role-management" class="hover:text-primary transition-colors">Role Management</a></li>
+            <li class="text-base-content font-bold">Edit Details & Permissions</li>
+        </ul>
+    </div>
+
+    @if (!loading) {
+    <div class="bg-base-100 p-8 rounded-box shadow-sm border border-base-200 space-y-6">
+        <div>
+            <h2 class="text-2xl font-black tracking-tight text-base-content">Modify System Role</h2>
+            <p class="text-sm text-base-content/70">Update descriptive keys and toggle explicit capabilities grouped by
+                database system modules.</p>
+        </div>
+
+        <form [formGroup]="roleForm" (ngSubmit)="onSubmit()" class="space-y-8">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold text-base-content">Role Identity
+                            Name</span></label>
+                    <input type="text" formControlName="name" placeholder="e.g., Lead Quality Assurer"
+                        class="input input-bordered w-full focus:input-primary transition-all"
+                        [class.input-error]="roleForm.get('name')?.touched && roleForm.get('name')?.invalid" />
+                </div>
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold text-base-content">Scope
+                            Description</span></label>
+                    <input type="text" formControlName="description"
+                        placeholder="Specify user workspace authorizations..."
+                        class="input input-bordered w-full focus:input-primary transition-all" />
+                </div>
+            </div>
+
+            <div class="space-y-6 pt-4 border-t border-base-200">
+                <div>
+                    <h3 class="text-lg font-bold text-base-content mb-1">Functional Access Controls Matrix</h3>
+                    <p class="text-xs text-base-content/60">Activate or deactivate permission sets inside system
+                        divisions.</p>
+                </div>
+
+                @for (module of groupedModules; track module.id) {
+                <div class="bg-base-200/30 p-5 rounded-2xl border border-base-200/70 space-y-3">
+                    <div class="flex flex-col">
+                        <span class="font-black text-sm tracking-wide uppercase text-secondary">{{ module.name }}</span>
+                        @if (module.description) {
+                        <span class="text-xs text-base-content/50 mt-0.5">{{ module.description }}</span>
+                        }
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @for (perm of module.permissions; track perm.id) {
+                        <div
+                            class="flex items-center justify-between p-4 bg-base-100 hover:bg-base-200/40 rounded-xl border border-base-200/60 transition-colors">
+                            <div class="flex flex-col select-none pr-2">
+                                <span class="font-bold text-xs text-base-content">{{ perm.name }}</span>
+                                <span class="text-[11px] text-base-content/50 mt-0.5">{{ perm.description || 'No
+                                    descriptive comments assigned' }}</span>
+                            </div>
+                            <input type="checkbox" class="toggle toggle-primary toggle-sm sm:toggle-md"
+                                [checked]="isPermissionChecked(perm.id)"
+                                (change)="onPermissionToggle($event, perm.id)" />
+                        </div>
+                        } @empty {
+                        <div class="col-span-full text-xs text-base-content/40 italic py-1">No authorization parameters
+                            attached to this cluster.</div>
+                        }
+                    </div>
+                </div>
+                } @empty {
+                <div class="text-center py-12 bg-base-200/50 rounded-xl border border-dashed border-base-300">
+                    <p class="text-sm text-base-content/40 italic">No structured authorization matrices found seeded in
+                        database indexes.</p>
+                </div>
+                }
+            </div>
+
+            <div class="flex justify-end items-center gap-3 border-t border-base-200 pt-6">
+                <a routerLink="/role-management" class="btn btn-ghost">Cancel & Abort</a>
+                <button type="submit" [disabled]="roleForm.invalid" class="btn btn-primary px-10 shadow-sm font-bold">
+                    Commit Operational Changes
+                </button>
+            </div>
+
+        </form>
+    </div>
+    } @else {
+    <div
+        class="flex flex-col gap-3 justify-center items-center py-24 bg-base-100 rounded-box border border-base-200 shadow-xs">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+        <p class="text-sm font-semibold text-base-content/60 tracking-wide animate-pulse">Syncing permissions
+            matrices...</p>
+    </div>
+    }
+</div>

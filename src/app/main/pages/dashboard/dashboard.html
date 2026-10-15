@@ -1,0 +1,208 @@
+<div class="space-y-6 max-w-7xl mx-auto">
+  <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <p class="text-sm text-primary font-semibold mb-1">{{ 'eVOT · Budget overview' | t }}</p>
+      <h1 class="text-3xl font-bold">{{ 'Dashboard' | t }}</h1>
+      <p class="text-sm opacity-65 mt-2">
+        {{ 'Your funding, allocations and applications in one place.' | t }}
+      </p>
+    </div>
+    <div class="flex items-end gap-2">
+      <label class="fieldset"
+        >{{ 'Financial year' | t
+        }}<select
+          class="select bg-base-100"
+          [value]="year()"
+          (change)="changeYear($any($event.target).value)"
+        >
+          @for (item of years; track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select></label
+      ><button class="btn btn-outline mb-1" (click)="reload()" [disabled]="loading()">
+        {{ 'Refresh' | t }}
+      </button>
+    </div>
+  </header>
+  @if (loading()) {
+    <div
+      class="grid grid-cols-2 lg:grid-cols-4 gap-4"
+      role="status"
+      [attr.aria-label]="'Loading dashboard' | t"
+    >
+      @for (item of [1, 2, 3, 4]; track item) {
+        <div class="skeleton h-32 rounded-2xl"></div>
+      }
+    </div>
+  } @else if (error()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ error() | t }}</span
+      ><button class="btn btn-sm" (click)="reload()">{{ 'Try again' | t }}</button>
+    </div>
+  } @else if (data(); as overview) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <article class="overview-stat">
+        <p>{{ 'Total budget' | t }}</p>
+        <strong>{{ overview.summary.total_budget | money: 'MYR' : 'RM ' }}</strong
+        ><span>{{ '{0} master funds in {1}' | t: [overview.summary.fund_count, year()] }}</span>
+      </article>
+      <article class="overview-stat">
+        <p>{{ 'Allocated to VOT' | t }}</p>
+        <strong class="text-primary">{{ overview.summary.allocated | money: 'MYR' : 'RM ' }}</strong
+        ><span>{{ 'Assigned to budget categories' | t }}</span>
+      </article>
+      <article class="overview-stat">
+        <p>{{ 'Not yet allocated' | t }}</p>
+        <strong class="text-success">{{
+          overview.summary.unallocated | money: 'MYR' : 'RM '
+        }}</strong
+        ><span>{{ 'Total budget minus VOT allocations' | t }}</span>
+      </article>
+      <article class="overview-stat">
+        <p>{{ 'Approved commitments' | t }}</p>
+        <strong>{{ overview.summary.committed | money: 'MYR' : 'RM ' }}</strong
+        ><span>{{ 'Approved requests; not recorded payments' | t }}</span>
+      </article>
+    </div>
+    @if (overview.summary.fund_count === 0) {
+      <section class="rounded-2xl border border-base-300 bg-base-100 p-8 text-center">
+        <h2 class="text-xl font-semibold">{{ 'No funds for {0} yet' | t: [year()] }}</h2>
+        <p class="opacity-65 my-3">
+          {{
+            "Add a master fund to start planning this year's budget, or select another year." | t
+          }}
+        </p>
+        <a class="btn btn-primary" *appCan="'view_master_fund'" [routerLink]="masterLink">{{
+          'Manage master funds' | t
+        }}</a>
+      </section>
+    }
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <section class="panel xl:col-span-2">
+        <div class="flex justify-between items-start gap-3 mb-6">
+          <div>
+            <h2 class="text-lg font-semibold">{{ 'Where your budget is allocated' | t }}</h2>
+            <p class="text-sm opacity-60 mt-1">
+              {{ 'Up to six largest funds. Each bar shows the share allocated to VOT.' | t }}
+            </p>
+          </div>
+          <a
+            *appCan="'view_master_fund'"
+            [routerLink]="masterLink"
+            class="link link-primary text-sm whitespace-nowrap"
+            >{{ 'View funds' | t }}</a
+          >
+        </div>
+        <div class="space-y-5">
+          @for (fund of overview.funds; track fund.id) {
+            <div>
+              <div class="flex justify-between gap-3 text-sm mb-2">
+                <span class="font-semibold break-words">{{ fund.name }}</span
+                ><span class="whitespace-nowrap">{{
+                  '{0}% allocated'
+                    | t: [percentage(fund.allocated_amount, fund.total_amount).toFixed(0)]
+                }}</span>
+              </div>
+              <progress
+                class="progress progress-primary w-full"
+                max="100"
+                [value]="percentage(fund.allocated_amount, fund.total_amount)"
+                [attr.aria-label]="fund.name + ' allocated percentage' | t"
+              ></progress>
+              <div class="flex flex-wrap justify-between gap-2 text-xs opacity-65 mt-1">
+                <span>{{
+                  '{0} allocated' | t: [fund.allocated_amount | money: 'MYR' : 'RM ']
+                }}</span
+                ><span>{{
+                  '{0} not allocated' | t: [fund.remaining_balance | money: 'MYR' : 'RM ']
+                }}</span>
+              </div>
+            </div>
+          } @empty {
+            <p class="text-sm opacity-60">{{ 'Fund allocation details will appear here.' | t }}</p>
+          }
+        </div>
+      </section>
+      <section class="panel">
+        <h2 class="text-lg font-semibold">{{ 'Application status' | t }}</h2>
+        <p class="text-sm opacity-60 mt-1 mb-5">
+          {{ 'Requests against {0} funds.' | t: [year()] }}
+        </p>
+        <div class="rounded-xl bg-warning/10 p-5 mb-3">
+          <p class="text-sm">{{ 'Awaiting review' | t }}</p>
+          <strong class="text-4xl block mt-2">{{ overview.applications.pending }}</strong>
+        </div>
+        <div class="flex justify-between py-3 border-b border-base-200">
+          <span>{{ 'Approved' | t }}</span
+          ><strong>{{ overview.applications.approved }}</strong>
+        </div>
+        <div class="flex justify-between py-3">
+          <span>{{ 'Rejected' | t }}</span
+          ><strong>{{ overview.applications.rejected }}</strong>
+        </div>
+        <a
+          *appCan="'view_fund_application'"
+          [routerLink]="applicationsLink"
+          class="btn btn-outline w-full mt-4"
+          >{{ 'View applications' | t }}</a
+        >
+      </section>
+    </div>
+    <section class="panel">
+      <h2 class="text-lg font-semibold mb-4">{{ 'Recent applications' | t }}</h2>
+      <div class="overflow-x-auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'Application' | t }}</th>
+              <th>{{ 'Department / VOT' | t }}</th>
+              <th class="text-right">{{ 'Requested' | t }}</th>
+              <th>{{ 'Status' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (application of overview.recent_applications; track application.id) {
+              <tr>
+                <td>
+                  <span class="font-medium">{{ application.title }}</span
+                  ><span class="block text-xs opacity-60 mt-1">{{ application.reference }}</span>
+                </td>
+                <td>
+                  {{ application.department
+                  }}<span class="block text-xs opacity-60">{{ application.vot_code }}</span>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  {{ application.amount | money: 'MYR' : 'RM ' }}
+                </td>
+                <td>
+                  <span
+                    class="badge badge-soft capitalize"
+                    [class.badge-warning]="application.status === 'pending'"
+                    [class.badge-success]="application.status === 'approved'"
+                    [class.badge-error]="application.status === 'rejected'"
+                    >{{
+                      (application.status === 'pending' ? 'Awaiting review' : application.status)
+                        | t
+                    }}</span
+                  >
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="text-center py-8 opacity-60">
+                  {{ 'No applications for this financial year.' | t }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p class="text-xs opacity-55">
+      {{
+        'Updated {0} (Malaysia time). Select Refresh for the latest figures.'
+          | t: [overview.generated_at | localDate: 'd MMM yyyy, h:mm a' : '+0800']
+      }}
+    </p>
+  }
+</div>

@@ -1,0 +1,80 @@
+<div class="max-w-4xl mx-auto my-6 p-4 space-y-4">
+    <div class="text-sm breadcrumbs text-base-content/60">
+        <ul>
+            <li><a routerLink="/user-management">User Management</a></li>
+            <li class="font-bold text-base-content">Modify Account Context</li>
+        </ul>
+    </div>
+
+    @if (!loading) {
+    <div class="bg-base-100 p-8 rounded-box border border-base-200 shadow-sm space-y-6">
+        <div>
+            <h2 class="text-xl font-black text-base-content">Update User Attributes</h2>
+            <p class="text-xs text-base-content/60">Modify organizational credentials. Leave password blank if you do
+                not want to alter active encryption passphrases.</p>
+        </div>
+
+        <form [formGroup]="userForm" (ngSubmit)="onSubmit()" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Profile Public Name</span></label>
+                    <input type="text" formControlName="name" class="input input-bordered w-full" />
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Corporate Email Endpoint</span></label>
+                    <input type="email" formControlName="email" class="input input-bordered w-full" />
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Change Passphrase (Optional)</span></label>
+                    <input type="password" formControlName="password"
+                        placeholder="Leave empty to maintain existing value..." class="input input-bordered w-full" />
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Operational Account State</span></label>
+                    <select formControlName="status" class="select select-bordered w-full">
+                        <option value="pending">Pending Validation</option>
+                        <option value="active">Active System Clearance</option>
+                        <option value="inactive">Suspended / Deactivated Account</option>
+                    </select>
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Access Authority Role</span></label>
+                    <select formControlName="role_id" class="select select-bordered w-full">
+                        @for (role of roles; track role.id) {
+                        <option [value]="role.id">{{ role.name }}</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text font-bold">Assigned Structural Sector
+                            Anchor</span></label>
+                    <select formControlName="sector_id" class="select select-bordered w-full">
+                        @for (sec of sectors; track sec.id) {
+                        <option [value]="sec.id">{{ sec.name }} ({{ sec.shortform }})</option>
+                        }
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="flex justify-end gap-2 border-t border-base-200 pt-4 mt-6">
+                <a routerLink="/user-management" class="btn btn-ghost">Cancel Adjustments</a>
+                <button type="submit" [disabled]="userForm.invalid || submitting" class="btn btn-primary px-8">
+                    @if (submitting) { <span class="loading loading-spinner loading-xs"></span> }
+                    Commit Profiling Overwrites
+                </button>
+            </div>
+        </form>
+    </div>
+    } @else {
+    <div class="text-center py-24 bg-base-100 rounded-box border border-base-200">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+    </div>
+    }
+</div>

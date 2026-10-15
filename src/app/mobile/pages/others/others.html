@@ -1,0 +1,16 @@
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4">
+  @for (item of visibleItems; track $index) {
+    <button
+      class="bg-base-100 w-full shadow-sm hover:shadow-md transition-shadow p-4 rounded-lg flex flex-col items-center"
+      [routerLink]="item.link"
+      (click)="item.name === 'Log Out' ? openLogoutModal() : null"
+    >
+      <div class="flex flex-col items-center gap-2">
+        <ng-icon [name]="item.icon" size="35" />
+        <div class="text-center">
+          <h2 class="text-lg font-bold">{{ item.name | t }}</h2>
+        </div>
+      </div>
+    </button>
+  }
+</div>

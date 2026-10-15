@@ -1,0 +1,115 @@
+<!-- Main container constrained for mobile layouts with bottom padding buffer to prevent dock overlap -->
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto">
+
+  <!-- Mobile Header Banner -->
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Pengurusan Dana</h1>
+      <p class="text-[11px] text-base-content/70">Kelulusan & semakan borang permohonan</p>
+    </div>
+    <div class="badge badge-primary font-mono font-bold text-xs">Admin</div>
+  </div>
+
+  <!-- Pipeline Counter Quick Stats Grid -->
+  <div class="grid grid-cols-3 gap-2">
+    <div class="bg-base-100 p-2 rounded-xl border border-base-300 text-center shadow-sm">
+      <span class="text-[9px] uppercase tracking-wider font-bold text-base-content/50 block">Baru</span>
+      <span class="text-base font-black text-warning font-mono">03</span>
+    </div>
+    <div class="bg-base-100 p-2 rounded-xl border border-base-300 text-center shadow-sm">
+      <span class="text-[9px] uppercase tracking-wider font-bold text-base-content/50 block">Lulus</span>
+      <span class="text-base font-black text-success font-mono">24</span>
+    </div>
+    <div class="bg-base-100 p-2 rounded-xl border border-base-300 text-center shadow-sm">
+      <span class="text-[9px] uppercase tracking-wider font-bold text-base-content/50 block">Tolak</span>
+      <span class="text-base font-black text-error font-mono">02</span>
+    </div>
+  </div>
+
+  <!-- Search & Filter Controls Minimal Row -->
+  <div class="flex gap-2">
+    <div class="input input-sm input-bordered flex items-center gap-2 grow rounded-xl">
+      <span>🔍</span>
+      <input type="text" class="grow text-xs" placeholder="Cari ID permohonan..." />
+    </div>
+    <button class="btn btn-sm btn-square btn-neutral rounded-xl">🎛️</button>
+  </div>
+
+  <!-- Interactive Pending Voucher Cards List -->
+  <div class="space-y-3">
+    <div class="flex justify-between items-center px-1">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50">Menunggu Kelulusan (Pending Review)</h3>
+      <span class="text-[10px] bg-warning/20 text-warning-content font-bold px-2 py-0.5 rounded-full font-mono">Action Required</span>
+    </div>
+
+    <!-- Application Item Card 1 -->
+    <div class="card bg-base-100 border border-base-300 shadow-sm rounded-xl">
+      <div class="card-body p-4 space-y-3">
+        <!-- Card Header Info -->
+        <div class="flex justify-between items-start border-b border-base-200 pb-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold bg-base-200 px-1.5 py-0.5 rounded text-base-content/70">APP-2026-003</span>
+            <h4 class="font-bold text-xs mt-1">Pertandingan Robotik Kebangsaan</h4>
+            <p class="text-[10px] text-base-content/50 mt-0.5">Pemohon: Dr. Khairul (Sektor Akademik)</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs font-black text-primary font-mono block">RM 4,500.00</span>
+            <span class="badge badge-sm badge-ghost font-mono text-[9px] mt-1">V24000</span>
+          </div>
+        </div>
+
+        <!-- Meta Sub-details -->
+        <div class="text-[11px] space-y-1 text-base-content/80">
+          <div class="flex justify-between">
+            <span class="opacity-60">Baki Sub-Pool Sektor:</span>
+            <span class="font-bold font-mono text-success">RM 78,000.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="opacity-60">Dokumen Sokongan:</span>
+            <span class="link link-primary no-underline font-semibold flex items-center gap-0.5">📄 kertas_kerja.pdf</span>
+          </div>
+        </div>
+
+        <!-- Action Trigger Button Row Grid -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button class="btn btn-xs btn-outline btn-error rounded-md font-bold">Tolak (Reject)</button>
+          <button class="btn btn-xs btn-success rounded-md font-bold text-success-content shadow-sm">Lulus (Approve)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Application Item Card 2 -->
+    <div class="card bg-base-100 border border-base-300 shadow-sm rounded-xl opacity-85">
+      <div class="card-body p-4 space-y-3">
+        <div class="flex justify-between items-start border-b border-base-200 pb-2">
+          <div>
+            <span class="text-[10px] font-mono font-bold bg-base-200 px-1.5 py-0.5 rounded text-base-content/70">APP-2026-004</span>
+            <h4 class="font-bold text-xs mt-1">Jamuan Akhir Tahun Jabatan</h4>
+            <p class="text-[10px] text-base-content/50 mt-0.5">Pemohon: En. Azmi (Sektor Pentadbiran)</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs font-black text-primary font-mono block">RM 2,200.00</span>
+            <span class="badge badge-sm badge-ghost font-mono text-[9px] mt-1">V29000</span>
+          </div>
+        </div>
+
+        <div class="text-[11px] space-y-1 text-base-content/80">
+          <div class="flex justify-between">
+            <span class="opacity-60">Baki Sub-Pool Sektor:</span>
+            <span class="font-bold font-mono text-warning">RM 3,100.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="opacity-60">Dokumen Sokongan:</span>
+            <span class="text-base-content/40 italic">Tiada Lampiran</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button class="btn btn-xs btn-outline btn-error rounded-md font-bold">Tolak</button>
+          <button class="btn btn-xs btn-success rounded-md font-bold text-success-content shadow-sm">Lulus</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

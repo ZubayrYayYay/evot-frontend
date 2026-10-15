@@ -1,0 +1,465 @@
+<div class="workspace">
+  <header class="page-heading">
+    <div>
+      <h1>{{ 'Fund applications' | t }}</h1>
+      <p class="muted mt-2">
+        {{ 'Request funds from a department budget and follow each decision.' | t }}
+      </p>
+    </div>
+    <button class="btn btn-primary" *appCan="'create_fund_application'" (click)="openSubmitModal()">
+      {{ '+ New application' | t }}
+    </button>
+  </header>
+  <section class="panel">
+    <div class="flow">
+      <strong>{{ '1. Choose a budget' | t }}</strong
+      ><span aria-hidden="true">→</span><span>{{ '2. Explain the request' | t }}</span
+      ><span aria-hidden="true">→</span><span>{{ '3. Submit for review' | t }}</span>
+    </div>
+    <p class="muted mt-3">
+      {{
+        'Submitting does not reserve funds. Approval commits the requested amount against the department budget; it does not record a payment.'
+          | t
+      }}<a class="link" *appCan="'view_sector_allocation'" [routerLink]="allocationLink">{{
+        'View department allocations' | t
+      }}</a>
+    </p>
+  </section>
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() | t: successParams() }}</div>
+  }
+  <section class="panel">
+    <div class="filters">
+      <label class="field"
+        ><span>{{ 'Search applications' | t }}</span
+        ><input
+          class="input"
+          type="search"
+          [formControl]="search"
+          [placeholder]="'Application reference or title' | t" /></label
+      ><label class="field"
+        ><span>{{ 'Status' | t }}</span
+        ><select
+          class="select"
+          [value]="status()"
+          (change)="changeStatus($any($event.target).value)"
+        >
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select></label
+      ><button
+        class="btn btn-ghost"
+        [disabled]="!search.value && !status()"
+        (click)="clearFilters()"
+      >
+        {{ 'Clear filters' | t }}
+      </button>
+    </div>
+    @if (loading()) {
+      <div class="state" role="status">
+        <span class="loading loading-spinner"></span>{{ 'Loading applications…' | t }}
+      </div>
+    } @else if (listError()) {
+      <div class="state" role="alert">
+        <p>{{ listError() | t }}</p>
+        <button class="btn btn-outline" (click)="load()">{{ 'Try again' | t }}</button>
+      </div>
+    } @else if (!applications().length) {
+      <div class="state">
+        <h2>
+          {{ (search.value || status() ? 'No matching applications' : 'No applications yet') | t }}
+        </h2>
+        <p class="muted">
+          {{
+            (search.value || status()
+              ? 'Try another title, reference or status.'
+              : 'Choose a department budget to start your first request.'
+            ) | t
+          }}
+        </p>
+        @if (search.value || status() || auth.hasPermission('create_fund_application')) {
+          <button
+            class="btn btn-outline"
+            (click)="search.value || status() ? clearFilters() : openSubmitModal()"
+          >
+            {{ (search.value || status() ? 'Clear filters' : 'New application') | t }}
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="muted my-4">
+        {{ 'Matching applications: {0} · Amounts in Malaysian ringgit (RM)' | t: [total()] }}
+      </p>
+      <div class="desktop-list">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width: 30%">{{ 'Application' | t }}</th>
+              <th style="width: 25%">{{ 'Department / VOT' | t }}</th>
+              <th>{{ 'Requested' | t }}</th>
+              <th>{{ 'Status' | t }}</th>
+              <th>{{ 'Details' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (app of applications(); track app.id) {
+              <tr>
+                <td>
+                  <p class="text-xs opacity-60">{{ app.application_number }}</p>
+                  <strong>{{ app.title }}</strong>
+                  <p class="muted mt-1">
+                    {{ app.user?.name }} · {{ app.created_at | localDate: 'dd MMM yyyy' : '+0800' }}
+                  </p>
+                </td>
+                <td>
+                  {{ app.sector_allocation?.sector?.name }}
+                  <p class="muted mt-1">
+                    {{ app.sector_allocation?.vot_allocation?.vot_code }} ·
+                    {{ app.sector_allocation?.vot_allocation?.name }}
+                  </p>
+                </td>
+                <td class="money font-semibold">
+                  {{ app.requested_amount | money: 'MYR' : 'RM ' }}
+                </td>
+                <td>
+                  <span class="badge" [class]="'badge status-' + app.status">{{
+                    statusLabel(app.status) | t
+                  }}</span>
+                </td>
+                <td>
+                  <button
+                    class="btn btn-sm btn-outline"
+                    (click)="openDetails(app)"
+                    [attr.aria-label]="'View ' + app.application_number | t"
+                  >
+                    {{ (canReview && app.status === 'pending' ? 'Review' : 'View details') | t }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-list">
+        @for (app of applications(); track app.id) {
+          <article class="panel record">
+            <div class="page-heading">
+              <p class="muted">{{ app.application_number }}</p>
+              <span [class]="'badge status-' + app.status">{{ statusLabel(app.status) | t }}</span>
+            </div>
+            <h2>{{ app.title }}</h2>
+            <p class="muted">
+              {{ app.sector_allocation?.sector?.name }} ·
+              {{ app.sector_allocation?.vot_allocation?.vot_code }}
+            </p>
+            <dl class="numbers">
+              <div>
+                <dt>{{ 'Requested' | t }}</dt>
+                <dd>{{ app.requested_amount | money: 'MYR' : 'RM ' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'Submitted' | t }}</dt>
+                <dd>{{ app.created_at | localDate: 'dd MMM yyyy' : '+0800' }}</dd>
+              </div>
+            </dl>
+            <button class="btn btn-outline btn-sm" (click)="openDetails(app)">
+              {{
+                (canReview && app.status === 'pending' ? 'Review application' : 'View details') | t
+              }}
+            </button>
+          </article>
+        }
+      </div>
+      <footer class="pager">
+        <span class="muted">{{ 'Page {0} of {1}' | t: [page(), totalPages] }}</span>
+        <div class="actions">
+          <button
+            class="btn btn-sm btn-outline"
+            [disabled]="page() === 1"
+            (click)="changePage(page() - 1)"
+          >
+            {{ 'Previous' | t }}</button
+          ><button
+            class="btn btn-sm btn-outline"
+            [disabled]="page() >= totalPages"
+            (click)="changePage(page() + 1)"
+          >
+            {{ 'Next' | t }}
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+</div>
+<dialog
+  #requestDialog
+  class="modal"
+  aria-labelledby="request-title"
+  (cancel)="closeRequest($event)"
+>
+  <div class="modal-box">
+    <h2 id="request-title">{{ 'New fund application' | t }}</h2>
+    <p class="muted mt-2">
+      {{ 'Fields marked * are required. Your request will be sent for review.' | t }}
+    </p>
+    <form [formGroup]="applicationForm" (ngSubmit)="onSubmitApplication()">
+      @if (formError()) {
+        <div class="alert alert-error" role="alert">{{ formError() | t }}</div>
+      }
+      @if (poolsLoading()) {
+        <p role="status">{{ 'Loading department budgets…' | t }}</p>
+      } @else if (poolsError()) {
+        <div role="alert">
+          <p>{{ poolsError() | t }}</p>
+          <button type="button" class="btn btn-sm" (click)="loadPools()">
+            {{ 'Retry budgets' | t }}
+          </button>
+        </div>
+      } @else if (!pools().length) {
+        <div class="budget-context">
+          {{
+            'No department budgets are available. Close this form and create a department allocation first.'
+              | t
+          }}
+        </div>
+      }
+      <label class="field"
+        ><span>{{ '1. Department budget *' | t }}</span
+        ><select class="select" formControlName="sector_allocation_id">
+          <option value="">{{ 'Choose a department and VOT' | t }}</option>
+          @for (pool of pools(); track pool.id) {
+            <option [value]="pool.id">{{ pool.label }}</option>
+          }
+        </select>
+        @if (invalid('sector_allocation_id')) {
+          <span class="field-error">{{ 'Choose the budget this request should use.' | t }}</span>
+        }
+      </label>
+      @if (selectedPool; as pool) {
+        <div class="budget-context">
+          <p class="muted">{{ pool.label }}</p>
+          <p class="mt-2">
+            {{ 'Currently available:' | t
+            }}<strong>{{ pool.available | money: 'MYR' : 'RM ' }}</strong>
+          </p>
+          @if (applicationForm.controls.requested_amount.value && !amountProblem) {
+            <p class="mt-2">
+              {{ 'Estimated balance if approved:' | t
+              }}<strong>{{ remainingAfter | money: 'MYR' : 'RM ' }}</strong>
+            </p>
+          }
+          <p class="muted mt-2">
+            {{ 'Other approvals may change this balance before review.' | t }}
+          </p>
+        </div>
+      }
+      <label class="field"
+        ><span>{{ '2. Application title *' | t }}</span
+        ><input
+          class="input"
+          formControlName="title"
+          maxlength="255"
+          [placeholder]="'e.g. Replacement computers for the training room' | t"
+        />
+        @if (invalid('title')) {
+          <span class="field-error">{{ 'Enter a title (up to 255 characters).' | t }}</span>
+        }
+      </label>
+      <label class="field"
+        ><span>{{ 'Amount requested (RM) *' | t }}</span
+        ><input
+          class="input"
+          inputmode="decimal"
+          formControlName="requested_amount"
+          placeholder="0.00"
+        />
+        @if (amountProblem || invalid('requested_amount')) {
+          <span class="field-error" role="status">{{
+            amountProblem || 'Enter an amount of at least RM 1.00.' | t
+          }}</span>
+        }
+      </label>
+      <label class="field"
+        ><span>{{ 'Why are the funds needed? *' | t }}</span
+        ><textarea
+          class="textarea"
+          formControlName="justification"
+          rows="4"
+          [placeholder]="
+            'Describe what you need, who will benefit, and how you calculated the cost.' | t
+          "
+        ></textarea>
+        @if (invalid('justification')) {
+          <span class="field-error">{{ 'Explain the purpose of your request.' | t }}</span>
+        }
+      </label>
+      <label class="field"
+        ><span>{{ 'Supporting document (optional)' | t }}</span
+        ><input
+          #fileInput
+          class="file-input w-full"
+          type="file"
+          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+          (change)="onFileChange($event)"
+        /><span class="muted">{{
+          'One quotation or supporting document. PDF, Word, JPG or PNG; maximum 5 MB.' | t
+        }}</span></label
+      >
+      @if (fileError()) {
+        <p class="field-error" role="alert">{{ fileError() | t }}</p>
+      }
+      @if (selectedFile(); as file) {
+        <div class="actions">
+          <span class="text-sm break-all">{{ file.name }}</span
+          ><button type="button" class="btn btn-ghost btn-xs" (click)="removeFile()">
+            {{ 'Remove file' | t }}
+          </button>
+        </div>
+      }
+      <p class="muted">
+        {{ '3. Check the budget, amount and explanation before submitting.' | t }}
+      </p>
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeRequest()">
+          {{ 'Cancel' | t }}</button
+        ><button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving() || poolsLoading() || !!poolsError() || !pools().length"
+        >
+          {{ (saving() ? 'Submitting…' : 'Submit application') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog
+  #detailsDialog
+  class="modal"
+  aria-labelledby="details-title"
+  (cancel)="closeDetails($event)"
+>
+  <div class="modal-box">
+    @if (selected(); as app) {
+      <div class="page-heading">
+        <p class="muted">{{ app.application_number }}</p>
+        <span [class]="'badge status-' + app.status">{{ statusLabel(app.status) | t }}</span>
+      </div>
+      <h2 class="mt-3" id="details-title">{{ app.title }}</h2>
+      <p class="muted mt-2">
+        {{
+          'Submitted by {0} · {1} (MYT)'
+            | t
+              : [
+                  app.user?.name || 'Unknown user',
+                  app.created_at | localDate: 'dd MMM yyyy, HH:mm' : '+0800',
+                ]
+        }}
+      </p>
+      <div class="budget-context my-4">
+        <p>{{ app.sector_allocation?.sector?.name }}</p>
+        <p class="muted">
+          {{ app.sector_allocation?.vot_allocation?.vot_code }} ·
+          {{ app.sector_allocation?.vot_allocation?.name }}
+        </p>
+        <p class="mt-3">
+          {{ 'Requested:' | t }}<strong>{{ app.requested_amount | money: 'MYR' : 'RM ' }}</strong>
+        </p>
+      </div>
+      <h3 class="font-semibold">{{ 'Reason for request' | t }}</h3>
+      <p class="detail-text mt-2">{{ app.justification }}</p>
+      <p class="muted mt-4">
+        {{
+          'Supporting document: {0}'
+            | t
+              : [
+                  (app.document_path
+                    ? 'Attached. Document preview is not available on this page.'
+                    : 'None attached.'
+                  ) | t,
+                ]
+        }}
+      </p>
+      @if (app.reviewer_remarks) {
+        <h3 class="font-semibold mt-4">{{ 'Reviewer remarks' | t }}</h3>
+        <p class="detail-text mt-2">{{ app.reviewer_remarks }}</p>
+      }
+      @if (canReview && app.status === 'pending') {
+        <form
+          [formGroup]="reviewForm"
+          (ngSubmit)="onSubmitReview()"
+          class="border-t border-base-300 pt-4"
+        >
+          <h3 class="font-semibold">{{ 'Review this application' | t }}</h3>
+          @if (reviewError()) {
+            <div class="alert alert-error" role="alert">{{ reviewError() | t }}</div>
+          }
+          <label class="field"
+            ><span>{{ 'Decision *' | t }}</span
+            ><select class="select" formControlName="status">
+              <option value="">{{ 'Choose a decision' | t }}</option>
+              @if (auth.hasPermission('approve_fund_application')) {
+                <option value="approved">{{ 'Approve application' | t }}</option>
+              }
+              @if (auth.hasPermission('reject_fund_application')) {
+                <option value="rejected">{{ 'Reject application' | t }}</option>
+              }
+            </select>
+            @if (reviewForm.controls.status.touched && reviewForm.controls.status.invalid) {
+              <span class="field-error">{{ 'Choose approve or reject.' | t }}</span>
+            }
+          </label>
+          <label class="field"
+            ><span>{{ 'Reviewer remarks (optional)' | t }}</span
+            ><textarea
+              class="textarea"
+              formControlName="reviewer_remarks"
+              rows="3"
+              [placeholder]="'Explain your decision so the applicant knows what happens next.' | t"
+            ></textarea>
+          </label>
+          @if (reviewForm.controls.status.value) {
+            <p class="budget-context">
+              {{
+                '{0} This decision cannot be edited here after saving.'
+                  | t
+                    : [
+                        (reviewForm.controls.status.value === 'approved'
+                          ? 'Approval will commit the requested amount to this application. The server checks the current balance. No payment is recorded.'
+                          : 'Rejection will close this request without reducing the available budget.'
+                        ) | t,
+                      ]
+              }}
+            </p>
+          }
+          <div class="modal-action">
+            <button
+              class="btn btn-ghost"
+              type="button"
+              [disabled]="reviewing()"
+              (click)="closeDetails()"
+            >
+              {{ 'Close' | t }}</button
+            ><button class="btn btn-primary" type="submit" [disabled]="reviewing()">
+              {{
+                (reviewing()
+                  ? 'Saving decision…'
+                  : reviewForm.controls.status.value === 'approved'
+                    ? 'Confirm approval'
+                    : reviewForm.controls.status.value === 'rejected'
+                      ? 'Confirm rejection'
+                      : 'Save decision'
+                ) | t
+              }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="modal-action">
+          <button class="btn" (click)="closeDetails()">{{ 'Close' | t }}</button>
+        </div>
+      }
+    }
+  </div>
+</dialog>

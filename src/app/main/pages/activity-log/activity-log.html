@@ -1,0 +1,159 @@
+<div class="activity-page">
+  <header>
+    <h1>{{ 'Activity log' | t }}</h1>
+    <p>{{ 'Review who performed an action, when it happened and whether it succeeded.' | t }}</p>
+  </header>
+  <section class="log-panel">
+    <form (ngSubmit)="load(true)" class="log-filters">
+      <label
+        >{{ 'Search' | t
+        }}<input
+          class="input"
+          name="search"
+          [(ngModel)]="search"
+          [placeholder]="'User name, action code or record ID' | t"
+          maxlength="100"
+      /></label>
+      <label
+        >{{ 'Module' | t
+        }}<select class="select" name="module" [(ngModel)]="module">
+          <option value="">{{ 'All modules' | t }}</option>
+          @for (m of modules(); track m) {
+            <option [value]="m">{{ label(m) | t }}</option>
+          }
+        </select></label
+      >
+      <label
+        >{{ 'Result' | t
+        }}<select class="select" name="outcome" [(ngModel)]="outcome">
+          <option value="">{{ 'All results' | t }}</option>
+          <option value="success">{{ 'Success' | t }}</option>
+          <option value="failed">{{ 'Failed' | t }}</option>
+          <option value="denied">{{ 'Denied' | t }}</option>
+        </select></label
+      >
+      <label
+        >{{ 'From date' | t
+        }}<input type="date" class="input" name="from" [(ngModel)]="from" /></label
+      ><label
+        >{{ 'To date' | t
+        }}<input type="date" class="input" name="to" [(ngModel)]="to" [min]="from"
+      /></label>
+      <div class="log-actions">
+        <button class="btn btn-primary" [disabled]="loading()">{{ 'Apply filters' | t }}</button
+        ><button type="button" class="btn btn-ghost" (click)="clear()" [disabled]="loading()">
+          {{ 'Clear' | t }}
+        </button>
+      </div>
+    </form>
+    <p class="log-note">
+      {{
+        'Date filters use Malaysia time. Records start when activity logging is enabled; earlier actions are not reconstructed.'
+          | t
+      }}
+    </p>
+  </section>
+  @if (error()) {
+    <div class="alert alert-error" role="alert">
+      {{ error() | t }}<button class="btn btn-sm" (click)="load()">{{ 'Retry' | t }}</button>
+    </div>
+  } @else if (loading()) {
+    <div class="log-panel" role="status">{{ 'Loading activity…' | t }}</div>
+  } @else {
+    <section class="log-panel">
+      <div class="log-summary">
+        <strong>{{ '{0} records' | t: [total()] }}</strong
+        ><button class="btn btn-outline btn-sm" (click)="load()">{{ 'Refresh' | t }}</button>
+      </div>
+      @if (!entries().length) {
+        <div class="log-empty">
+          <h2>{{ 'No activity found' | t }}</h2>
+          <p>{{ 'Try different filters or perform an action in the system.' | t }}</p>
+        </div>
+      } @else {
+        <div class="log-table">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'Date and time' | t }}</th>
+                <th>{{ 'User' | t }}</th>
+                <th>{{ 'Module' | t }}</th>
+                <th>{{ 'Action' | t }}</th>
+                <th>{{ 'Record ID' | t }}</th>
+                <th>{{ 'Result' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of entries(); track entry.id) {
+                <tr>
+                  <td>{{ entry.occurred_at | localDate: 'medium' : '+0800' }}</td>
+                  <td>{{ entry.actor_name }}</td>
+                  <td>{{ label(entry.module) | t }}</td>
+                  <td>
+                    {{ actionLabel(entry.action) | t }}
+                    <details>
+                      <summary>{{ 'Details' | t }}</summary>
+                      <code>{{ entry.action }}</code>
+                      @if (entry.changed_fields?.length) {
+                        <p>
+                          {{
+                            'Submitted fields: {0}' | t: [(entry.changed_fields ?? []).join(', ')]
+                          }}
+                        </p>
+                      }
+                      <small>{{ 'HTTP {0}' | t: [entry.status_code] }}</small>
+                    </details>
+                  </td>
+                  <td>{{ entry.subject_id || '—' }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge-success]="entry.outcome === 'success'"
+                      [class.badge-error]="entry.outcome === 'failed'"
+                      [class.badge-warning]="entry.outcome === 'denied'"
+                      >{{ entry.outcome | t }}</span
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="log-cards">
+          @for (entry of entries(); track entry.id) {
+            <article>
+              <div class="log-summary">
+                <strong>{{ actionLabel(entry.action) | t }}</strong
+                ><span class="badge">{{ entry.outcome | t }}</span>
+              </div>
+              <p>{{ entry.actor_name }}</p>
+              <p>{{ label(entry.module) | t }} · #{{ entry.subject_id || '—' }}</p>
+              <small>{{ entry.occurred_at | localDate: 'medium' : '+0800' }}</small>
+              <details>
+                <summary>{{ 'Details' | t }}</summary>
+                <code>{{ entry.action }}</code>
+                <p>{{ (entry.changed_fields ?? []).join(', ') }}</p>
+              </details>
+            </article>
+          }
+        </div>
+      }
+      <footer class="log-summary">
+        <span>{{ 'Page {0} of {1}' | t: [page, pages()] }}</span>
+        <div class="log-actions">
+          <button class="btn btn-outline btn-sm" [disabled]="page <= 1" (click)="move(-1)">
+            {{ 'Previous' | t }}</button
+          ><button class="btn btn-outline btn-sm" [disabled]="page >= pages()" (click)="move(1)">
+            {{ 'Next' | t }}
+          </button>
+        </div>
+      </footer>
+    </section>
+  }
+  <p class="log-note">
+    {{
+      'Activity records are read-only. Passwords, tokens and uploaded file contents are never displayed.'
+        | t
+    }}
+  </p>
+</div>

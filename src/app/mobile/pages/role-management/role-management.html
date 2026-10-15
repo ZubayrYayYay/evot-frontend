@@ -1,0 +1,108 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto pb-24">
+
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Peranan & Akses</h1>
+      <p class="text-[11px] text-base-content/70">Urus skop kebenaran dan sekuriti pengguna</p>
+    </div>
+    <div class="badge badge-error font-mono font-bold text-xs text-error-content">Polisi</div>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success text-xs shadow-sm py-2">
+      <span>{{ successMessage }}</span>
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error text-xs shadow-sm py-2">
+      <span>{{ errorMessage }}</span>
+    </div>
+  }
+
+  <!-- Form: Create Role -->
+  <div class="card bg-base-100 shadow-sm border border-base-300 rounded-xl">
+    <div class="card-body p-4">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-base-content/60 border-b border-base-200 pb-2 mb-3">
+        Wujud Peranan Kebenaran Baharu
+      </h3>
+
+      <form [formGroup]="roleForm" (ngSubmit)="onSubmit()" class="space-y-4">
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Nama Peranan (Role Name)</legend>
+          <input type="text" formControlName="name" class="input input-sm input-bordered w-full" placeholder="e.g., Pemeriksa Audit Luaran" />
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="fieldset-legend font-bold">Keterangan Peranan</legend>
+          <input type="text" formControlName="description" class="input input-sm input-bordered w-full" placeholder="Keterangan peranan..." />
+        </fieldset>
+
+        <fieldset class="fieldset bg-base-200/50 p-3 rounded-lg border border-base-300 space-y-2">
+          <legend class="fieldset-legend px-1 font-bold">Tetapan Skop Kebenaran</legend>
+
+          <div class="space-y-3">
+            @for (module of groupedModules; track module.id) {
+              <div class="border-b border-base-300 pb-2 last:border-none last:pb-0">
+                <span class="text-[10px] font-black text-secondary uppercase tracking-wider block mb-1">{{ module.name }}</span>
+                @for (perm of module.permissions; track perm.id) {
+                  <label class="label cursor-pointer justify-between py-1 px-0 w-full">
+                    <div class="pr-2">
+                      <span class="text-xs font-semibold block">{{ perm.name }}</span>
+                      @if (perm.description) {
+                        <span class="text-[9px] text-base-content/50 block">{{ perm.description }}</span>
+                      }
+                    </div>
+                    <input type="checkbox" (change)="onPermissionToggle($event, perm.id)" class="checkbox checkbox-primary checkbox-xs shrink-0" />
+                  </label>
+                }
+              </div>
+            }
+          </div>
+        </fieldset>
+
+        <button type="submit" [disabled]="roleForm.invalid || isLoading" class="btn btn-primary btn-sm w-full shadow-md mt-1">
+          {{ isLoading ? 'Menyimpan...' : 'Daftar Polisi Peranan' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Role List Section -->
+  <div class="space-y-2">
+    <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50 px-1">Senarai Peranan Semasa</h3>
+
+    <div class="space-y-2">
+      @for (role of rolesList; track role.id) {
+        <div class="bg-base-100 p-4 rounded-xl border border-base-300 shadow-sm space-y-3">
+          <div class="flex justify-between items-start">
+            <div class="max-w-[70%]">
+              <h4 class="font-bold text-sm text-neutral">{{ role.name }}</h4>
+              @if (role.description) {
+                <p class="text-[10px] text-base-content/50">{{ role.description }}</p>
+              }
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="badge badge-sm badge-neutral font-mono text-[9px] border-none uppercase">{{ role.guard_name || 'web' }}</span>
+              <button (click)="deleteRole(role.id, role.name)" class="btn btn-square btn-ghost btn-xs text-error">
+                ❌
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1 border-t border-base-200">
+            @for (perm of role.permissions; track perm.id) {
+              <span class="badge badge-xs bg-success/10 text-success border-none font-medium text-[8px]">{{ perm.name }}</span>
+            } @empty {
+              <span class="text-[9px] text-base-content/40 italic">Tiada kebenaran diberikan.</span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="bg-base-100 p-6 rounded-xl border border-base-300 shadow-sm text-center text-xs text-base-content/50 italic">
+          Tiada peranan peranti ditemui.
+        </div>
+      }
+    </div>
+  </div>
+
+</div>

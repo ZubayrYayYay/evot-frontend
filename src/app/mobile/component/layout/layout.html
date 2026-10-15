@@ -1,0 +1,14 @@
+<div class="block min-h-screen bg-base-200">
+  <app-header />
+  <div class="p-4 pb-24">
+    <router-outlet />
+  </div>
+  <app-dock />
+</div>
+
+<app-modal
+  name="logoutMobileModal"
+  [title]="'Confirm Logout' | t"
+  description="Are you sure you want to logout?"
+  [buttons]="logoutModalButtons"
+></app-modal>

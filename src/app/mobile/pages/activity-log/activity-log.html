@@ -1,0 +1,87 @@
+<div class="p-4 space-y-5 bg-base-200 min-h-screen text-base-content max-w-md mx-auto">
+
+  <div class="bg-base-100 p-4 rounded-xl shadow-sm border border-base-300 flex justify-between items-center">
+    <div>
+      <h1 class="text-lg font-black tracking-tight">Log Aktiviti</h1>
+      <p class="text-[11px] text-base-content/70">Jejak audit sistem eVOT masa nyata</p>
+    </div>
+    <div class="badge badge-accent font-mono font-bold text-xs">Sistem</div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div class="bg-base-100 p-3 rounded-xl border border-base-300 shadow-sm flex justify-between items-center">
+      <div>
+        <span class="text-[9px] uppercase tracking-wider font-bold text-base-content/50 block">Log Hari Ini</span>
+        <span class="text-xl font-black font-mono text-neutral">148</span>
+      </div>
+      <div class="text-xl opacity-30">📋</div>
+    </div>
+    <div class="bg-base-100 p-3 rounded-xl border border-base-300 shadow-sm flex justify-between items-center">
+      <div>
+        <span class="text-[9px] uppercase tracking-wider font-bold text-base-content/50 block">Amaran Kritikal</span>
+        <span class="text-xl font-black font-mono text-error">02</span>
+      </div>
+      <div class="text-xl opacity-30">🚨</div>
+    </div>
+  </div>
+
+  <div class="flex gap-2">
+    <div class="input input-sm input-bordered flex items-center gap-2 grow rounded-xl bg-base-100">
+      <span>🔍</span>
+      <input type="text" class="grow text-xs" placeholder="Tapis modul, staf, atau tindakan..." />
+    </div>
+    <select class="select select-sm select-bordered rounded-xl text-xs bg-base-100">
+      <option selected>Semua</option>
+      <option>Dana</option>
+      <option>Sektor</option>
+      <option>Sekuriti</option>
+    </select>
+  </div>
+
+  <div class="space-y-3">
+    <h3 class="text-xs font-bold uppercase tracking-wider text-base-content/50 px-1">Aliran Peristiwa Sistem</h3>
+
+    <div class="bg-base-100 p-3 rounded-xl border-l-4 border-l-error border-y border-r border-base-300 shadow-sm space-y-1.5">
+      <div class="flex justify-between items-start">
+        <span class="badge badge-error badge-xs font-mono font-bold tracking-wider rounded text-[8px] px-1 py-0 h-auto">SEKURITI</span>
+        <span class="text-[9px] font-mono text-base-content/40">14:32:05</span>
+      </div>
+      <p class="text-xs font-medium text-base-content">
+        Akaun <span class="font-bold font-mono">HOD-8821 (En. Azmi)</span> telah cuba mengubah suai parameter siling tanpa token pengesahan kedua (2FA).
+      </p>
+      <div class="text-[10px] text-base-content/50 flex justify-between pt-1 border-t border-base-200">
+        <span>IP: 10.21.104.82</span>
+        <span class="text-error font-semibold">Gagal</span>
+      </div>
+    </div>
+
+    <div class="bg-base-100 p-3 rounded-xl border-l-4 border-l-success border-y border-r border-base-300 shadow-sm space-y-1.5">
+      <div class="flex justify-between items-start">
+        <span class="badge badge-success badge-xs font-mono font-bold tracking-wider rounded text-[8px] px-1 py-0 h-auto text-success-content">DANA</span>
+        <span class="text-[9px] font-mono text-base-content/40">11:15:22</span>
+      </div>
+      <p class="text-xs font-medium text-base-content">
+        Agihan peruntukan baharu berjaya diproses bagi <span class="badge badge-neutral font-mono text-[10px] px-1 py-0 h-auto">V24000</span> berjumlah <span class="font-bold text-primary">RM 45,000</span> di bawah Sektor Akademik.
+      </p>
+      <div class="text-[10px] text-base-content/50 flex justify-between pt-1 border-t border-base-200">
+        <span>Oleh: Pegawai Kewangan (Faisal)</span>
+        <span class="text-success font-semibold">Berjaya</span>
+      </div>
+    </div>
+
+    <div class="bg-base-100 p-3 rounded-xl border-l-4 border-l-info border-y border-r border-base-300 shadow-sm space-y-1.5">
+      <div class="flex justify-between items-start">
+        <span class="badge badge-info badge-xs font-mono font-bold tracking-wider rounded text-[8px] px-1 py-0 h-auto text-info-content">KONFIG</span>
+        <span class="text-[9px] font-mono text-base-content/40">09:00:01</span>
+      </div>
+      <p class="text-xs font-medium text-base-content">
+        Sistem mengunci baki penyelarasan awal suku tahun pertama bagi fiskal <span class="font-mono font-bold">FY2026</span> secara automatik.
+      </p>
+      <div class="text-[10px] text-base-content/50 flex justify-between pt-1 border-t border-base-200">
+        <span>Modul: Scheduler Daemon</span>
+        <span class="text-info font-semibold">Info</span>
+      </div>
+    </div>
+
+  </div>
+</div>

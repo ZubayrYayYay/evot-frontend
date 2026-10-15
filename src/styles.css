@@ -1,0 +1,113 @@
+/* You can add global styles to this file, and also import other style files */
+
+@import 'tailwindcss';
+@source './app';
+@plugin 'daisyui' { themes: false; }
+@plugin "daisyui/theme" {
+  name: 'evot-gold-theme';
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  /* Primary Navy (#00215E) */
+  --color-primary: oklch(25% 0.11 258);
+  --color-primary-content: oklch(98% 0.01 258);
+
+  /* Secondary Gold (#FFC55A) */
+  --color-secondary: oklch(84% 0.16 82);
+  --color-secondary-content: oklch(25% 0.05 82);
+
+  /* Accent Amber (#FFC107) */
+  --color-accent: oklch(82% 0.19 84);
+  --color-accent-content: oklch(20% 0.05 84);
+
+  /* Neutral White (#FFFFFF) */
+  --color-neutral: oklch(100% 0 0);
+  --color-neutral-content: oklch(20% 0.02 258);
+
+  /* Base Backgrounds (#F5F5F5) */
+  --color-base-100: oklch(97% 0.005 258);
+  --color-base-200: oklch(93% 0.01 258);
+  --color-base-300: oklch(89% 0.01 258);
+  --color-base-content: oklch(20% 0.03 258);
+
+  /* Functional Colors - Harmonized with the Navy/Gold vibe */
+  --color-info: oklch(65% 0.12 250);
+  --color-success: oklch(65% 0.16 150);
+  --color-warning: oklch(85% 0.18 90);
+  --color-error: oklch(60% 0.2 25);
+
+  --color-info-content: oklch(15% 0.02 258);
+  --color-success-content: oklch(15% 0.02 150);
+  --color-warning-content: oklch(18% 0.02 90);
+  --color-error-content: oklch(12% 0.02 25);
+
+  /* Systematic Styling */
+  --radius-selector: 0.3rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: 'evot-gold-dark';
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+
+  /* Primary Gold (#FFC55A) - Main Highlight/Actions */
+  --color-primary: oklch(84% 0.16 82);
+  --color-primary-content: oklch(25% 0.05 82);
+
+  /* Secondary Deep Navy (#00215E) - Perfect for Navbars/Sidebars */
+  --color-secondary: oklch(25% 0.11 258);
+  --color-secondary-content: oklch(98% 0.01 258);
+
+  /* Accent Amber (#FFC107) - Focus/Alerts */
+  --color-accent: oklch(82% 0.19 84);
+  --color-accent-content: oklch(20% 0.05 84);
+
+  /* Neutral Slate (#1F2937) - Used for cards and borders */
+  --color-neutral: oklch(28% 0.03 255);
+  --color-neutral-content: oklch(92% 0.01 255);
+
+  /* Base Backgrounds (#111827) - Deep Night/Dark Blue */
+  --color-base-100: oklch(21% 0.03 258);
+  --color-base-200: oklch(17% 0.03 258);
+  --color-base-300: oklch(32% 0.03 258);
+  --color-base-content: oklch(94% 0.02 258);
+
+  /* Functional Colors (Optimized for Dark) */
+  --color-info: oklch(70% 0.12 250);
+  --color-success: oklch(75% 0.15 155);
+  --color-warning: oklch(88% 0.15 95);
+  --color-error: oklch(65% 0.18 25);
+
+  --color-info-content: oklch(15% 0.02 258);
+  --color-success-content: oklch(15% 0.02 150);
+  --color-warning-content: oklch(18% 0.02 90);
+  --color-error-content: oklch(12% 0.02 25);
+
+  /* Systematic Styling */
+  --radius-selector: 0.3rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+html, body { min-height: 100%; background: var(--color-base-100); color: var(--color-base-content); }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+
+body { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.dock { padding-bottom: env(safe-area-inset-bottom, 0px); height: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+@media(max-width: 1023px) { input, select, textarea { font-size: 16px; } dialog.modal .modal-box { max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); } }
+
+@media print { app-sidebar, app-header, app-dock, app-mobile-header { display: none !important; } main { margin: 0 !important; padding: 0 !important; } }
+
+@media print { .drawer { display:block!important; } .drawer-side, app-header-others, .drawer-content > .lg\:hidden { display:none!important; } .drawer-content { width:100%!important; } }
