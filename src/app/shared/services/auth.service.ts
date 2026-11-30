@@ -102,7 +102,6 @@ export class AuthService {
   canVisit(url: string): boolean {
     const path = url.split('?')[0];
     const map: Record<string, string> = {
-      expenditures: 'view_expenditure',
       reports: 'view_financial_report',
       'activity-log': 'view_activity_log',
       dashboard: 'view_dashboard',
@@ -140,7 +139,6 @@ export class AuthService {
           '/mobile/fund-application',
           '/mobile/vot-allocation',
           '/mobile/sector-allocation',
-          '/mobile/others/expenditures',
           '/mobile/others/reports',
           '/mobile/others/profile',
         ]
@@ -151,7 +149,6 @@ export class AuthService {
           '/user-management',
           '/sector-management',
           '/role-management',
-          '/expenditures',
           '/reports',
           '/profile',
         ];

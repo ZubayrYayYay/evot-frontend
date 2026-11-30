@@ -29,7 +29,6 @@ export const mainRoutes: Routes = [
         component: Dashboard,
         title: 'Dashboard',
       },
-      { path: 'expenditures', loadComponent: () => import('./pages/expenditures/expenditures').then(m => m.Expenditures), title: 'Expenditure register' },
       { path: 'reports', loadComponent: () => import('./pages/reports/reports').then(m => m.Reports), title: 'Financial reports' },
       {
         path: 'master-fund',

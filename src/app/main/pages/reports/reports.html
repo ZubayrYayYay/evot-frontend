@@ -1,289 +1,146 @@
-<div class="finance-workspace report-sheet">
-  <header class="heading">
-    <div>
-      <p class="eyebrow">{{ 'Finance · Laporan' | t }}</p>
-      <h1>{{ 'Financial reports' | t }}</h1>
-      <p class="muted">
-        {{ 'Department and VOT allocations, recorded payments and remaining budget.' | t }}
-      </p>
-    </div>
-    <div class="actions no-print">
-      @if (auth.hasPermission('view_expenditure')) {
-        <a class="btn btn-outline" [routerLink]="expenditureLink">{{
-          'Expenditure register' | t
-        }}</a>
-      }
-    </div>
+<div class="finance-workspace">
+  <header>
+    <h1>{{ 'Financial reports' | t }}</h1>
+    <p class="muted">{{ 'Review VOT budgets, department balances and activity for a full year or quarter.' | t }}</p>
   </header>
-  <section class="panel no-print">
-    <div class="filters">
-      <label
-        >{{ 'Financial year' | t
-        }}<input
-          class="input"
-          type="number"
-          min="1901"
-          max="2155"
-          [(ngModel)]="year"
-          (change)="yearChanged()"
-          [disabled]="loading() || exporting()" /></label
-      ><label
-        >{{ 'Department' | t
-        }}<select
-          class="select"
-          [(ngModel)]="sector"
-          (change)="load()"
-          [disabled]="loading() || exporting()"
-        >
-          <option value="">{{ 'All departments' | t }}</option>
-          @for (item of unique('sector_id', 'department'); track item.id) {
-            <option [value]="item.id">{{ item.label }}</option>
-          }
-        </select></label
-      ><label
-        >{{ 'Master fund' | t
-        }}<select
-          class="select"
-          [(ngModel)]="fund"
-          (change)="load()"
-          [disabled]="loading() || exporting()"
-        >
-          <option value="">{{ 'All funds' | t }}</option>
-          @for (item of unique('master_fund_id', 'fund'); track item.id) {
-            <option [value]="item.id">{{ item.label }}</option>
-          }
-        </select></label
-      ><label
-        >{{ 'VOT' | t
-        }}<select
-          class="select"
-          [(ngModel)]="vot"
-          (change)="load()"
-          [disabled]="loading() || exporting()"
-        >
-          <option value="">{{ 'All VOTs' | t }}</option>
-          @for (item of unique('vot_allocation_id', 'vot_code'); track item.id) {
-            <option [value]="item.id">{{ item.label }}</option>
-          }
-        </select></label
-      ><button class="btn btn-outline" (click)="load()" [disabled]="loading() || exporting()">
-        {{ 'Refresh' | t }}
-      </button>
-    </div>
-  </section>
+
+  <form class="panel filters" (ngSubmit)="load()">
+    <label>
+      {{ 'Financial year' | t }}
+      <input class="input" type="number" min="1901" max="2155" required [(ngModel)]="year" name="year"
+        (change)="yearChanged()" [disabled]="loading() || exporting()" />
+    </label>
+    <label>
+      {{ 'Activity year (optional)' | t }}
+      <input class="input" type="number" min="1901" max="2155" [placeholder]="year || ''" [(ngModel)]="activityYear" name="activityYear"
+        [disabled]="loading() || exporting()" />
+    </label>
+    <label>
+      {{ 'Period' | t }}
+      <select class="select" [(ngModel)]="quarter" name="quarter" [disabled]="loading() || exporting()">
+        <option value="">{{ 'Full year' | t }}</option>
+        <option value="1">{{ 'Q1 · January–March' | t }}</option>
+        <option value="2">{{ 'Q2 · April–June' | t }}</option>
+        <option value="3">{{ 'Q3 · July–September' | t }}</option>
+        <option value="4">{{ 'Q4 · October–December' | t }}</option>
+      </select>
+    </label>
+    <label>
+      {{ 'Master fund' | t }}
+      <select class="select" [(ngModel)]="fund" name="fund" (change)="vot = ''" [disabled]="loading() || exporting()">
+        <option value="">{{ 'All funds' | t }}</option>
+        @for (item of funds; track item.id) {
+          <option [value]="item.id">{{ item.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      {{ 'VOT' | t }}
+      <select class="select" [(ngModel)]="vot" name="vot" [disabled]="loading() || exporting()">
+        <option value="">{{ 'All VOTs' | t }}</option>
+        @for (item of vots; track item.id) {
+          <option [value]="item.id">{{ item.code }} · {{ item.name }} ({{ item.fund }})</option>
+        }
+      </select>
+    </label>
+    <button type="submit" class="btn btn-primary" [disabled]="loading() || exporting()">
+      {{ 'Generate report' | t }}
+    </button>
+  </form>
+
   @if (loading()) {
-    <div class="panel state" role="status">{{ 'Preparing your report…' | t }}</div>
+    <p class="panel state" role="status">{{ 'Preparing your report…' | t }}</p>
   } @else if (error()) {
-    <div class="alert alert-error" role="alert">
-      {{ error() | t }} <button class="btn btn-sm" (click)="load(true)">{{ 'Retry' | t }}</button>
-    </div>
+    <p class="alert alert-error" role="alert">{{ error() | t }}</p>
   } @else if (data(); as report) {
-    <section class="stats-grid">
-      <article class="panel">
-        <p>{{ 'Department allocations' | t }}</p>
-        <strong>{{ report.totals.allocated | money: 'MYR' : 'RM ' }}</strong>
-      </article>
-      <article class="panel">
-        <p>{{ 'Expenditure paid' | t }}</p>
-        <strong>{{ report.totals.paid | money: 'MYR' : 'RM ' }}</strong
-        ><small>{{
-          (report.totals.percentage === null
-            ? 'No allocated budget'
-            : report.totals.percentage + '% spent'
-          ) | t
-        }}</small>
-      </article>
-      <article class="panel">
-        <p>{{ 'Unpaid commitments' | t }}</p>
-        <strong>{{ report.totals.outstanding | money: 'MYR' : 'RM ' }}</strong
-        ><small>{{ 'Approved applications still to be paid' | t }}</small>
-      </article>
-      <article class="panel">
-        <p>{{ 'Available budget' | t }}</p>
-        <strong>{{ report.totals.available | money: 'MYR' : 'RM ' }}</strong
-        ><small>{{ 'After payments and reserved commitments' | t }}</small>
-      </article>
-    </section>
-    @if (report.totals.reconciliation_difference !== '0.00') {
-      <div class="alert alert-warning">
-        {{
-          'Budget counters differ from the recorded payments and applications by {0}. Review existing budget records before relying on available totals.'
-            | t: [report.totals.reconciliation_difference | money: 'MYR' : 'RM ']
-        }}
-      </div>
-    }
     <section class="panel">
       <div class="heading">
         <div>
-          <h2>{{ '{0} expenditure report' | t: [year] }}</h2>
+          <h2>{{ 'VOT allocation report' | t }} · {{ report.fiscal_year }} @if (report.quarter) { · {{ 'Q{0}' | t: [report.quarter] }} }</h2>
           <p class="muted">
-            {{
-              'Current records for the selected financial year. Voided payments are excluded. Balances include all selected funding categories.'
-                | t
-            }}
+            {{ 'Activity from {0} to {1} (Malaysia time)' | t: [report.starts_on | localDate: 'd MMM yyyy' : '+0800', report.ends_on | localDate: 'd MMM yyyy' : '+0800'] }}
           </p>
         </div>
-        <div class="actions no-print">
-          @if (auth.hasPermission('export_financial_report')) {
-            <button class="btn btn-primary" (click)="export('excel')" [disabled]="exporting()">
-              {{
-                (exporting()
-                  ? 'Preparing…'
-                  : runtime.native
-                    ? 'Save / share Excel'
-                    : 'Download Excel template'
-                ) | t
-              }}</button
-            ><button class="btn btn-outline" (click)="export('csv')" [disabled]="exporting()">
-              {{ 'CSV summary' | t }}
+        @if (auth.hasPermission('export_financial_report')) {
+          <div class="actions">
+            <button class="btn btn-outline" [disabled]="exporting()" (click)="export('csv')">
+              {{ 'Download allocation CSV' | t }}
             </button>
-            @if (!runtime.native) {
-              <button class="btn btn-outline" (click)="print()">{{ 'Print / PDF' | t }}</button>
+            @if (!report.quarter) {
+              <button class="btn btn-outline" [disabled]="exporting()" (click)="export('excel')">
+                {{ 'Download original Excel template' | t }}
+              </button>
             }
-          }
-        </div>
+          </div>
+        }
       </div>
-      <p class="muted no-print mt-3">
-        {{
-          'Excel follows the supplied eVOT workbook: MASTER, REPORT, spending percentages and department activity sheets. It includes only the selected year and filters.'
-            | t
-        }}
-      </p>
       @if (exportError()) {
-        <p class="alert alert-error" role="alert">{{ exportError() | t }}</p>
+        <p class="alert alert-error mt-3" role="alert">{{ exportError() | t }}</p>
       }
-      <div class="tabs no-print mt-4" role="tablist" [attr.aria-label]="'Report view' | t">
-        <button
-          class="tab"
-          role="tab"
-          [attr.aria-selected]="view === 'summary'"
-          [class.tab-active]="view === 'summary'"
-          (click)="view = 'summary'"
-        >
-          {{ 'Department / VOT' | t }}</button
-        ><button
-          class="tab"
-          role="tab"
-          [attr.aria-selected]="view === 'monthly'"
-          [class.tab-active]="view === 'monthly'"
-          (click)="view = 'monthly'"
-        >
-          {{ 'Monthly spending' | t }}
-        </button>
-      </div>
-      @if (view === 'summary') {
-        <div class="desktop-report">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>{{ 'Department / Fund' | t }}</th>
-                <th>{{ 'VOT' | t }}</th>
-                <th>{{ 'Allocation (RM)' | t }}</th>
-                <th>{{ 'Paid (RM)' | t }}</th>
-                <th>{{ 'Unpaid commitments (RM)' | t }}</th>
-                <th>{{ 'Available (RM)' | t }}</th>
-                <th>{{ 'Spent' | t }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of report.rows; track row.id) {
-                <tr>
-                  <td>
-                    {{ row.department }}<small>{{ row.fund }}</small>
-                  </td>
-                  <td>
-                    {{ row.vot_code }}<small>{{ row.vot_name }}</small>
-                  </td>
-                  <td>{{ row.allocated | money: 'MYR' : '' }}</td>
-                  <td>{{ row.paid | money: 'MYR' : '' }}</td>
-                  <td>{{ row.outstanding | money: 'MYR' : '' }}</td>
-                  <td>{{ row.available | money: 'MYR' : '' }}</td>
-                  <td>{{ (row.percentage === null ? 'N/A' : row.percentage + '%') | t }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="7" class="state">
-                    {{ 'No department allocations match these filters.' | t }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr>
-                <th colspan="2">{{ 'Total' | t }}</th>
-                <td>{{ report.totals.allocated | money: 'MYR' : '' }}</td>
-                <td>{{ report.totals.paid | money: 'MYR' : '' }}</td>
-                <td>{{ report.totals.outstanding | money: 'MYR' : '' }}</td>
-                <td>{{ report.totals.available | money: 'MYR' : '' }}</td>
-                <td>
-                  {{
-                    (report.totals.percentage === null ? 'N/A' : report.totals.percentage + '%') | t
-                  }}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        <div class="mobile-report">
-          @for (row of report.rows; track row.id) {
-            <article class="mobile-row">
-              <h3>{{ row.department }} · {{ row.vot_code }}</h3>
-              <p class="muted">{{ row.fund }}</p>
-              <dl class="references">
-                <div>
-                  <dt>{{ 'Allocated' | t }}</dt>
-                  <dd>{{ row.allocated | money: 'MYR' : 'RM ' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'Paid' | t }}</dt>
-                  <dd>{{ row.paid | money: 'MYR' : 'RM ' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'Unpaid commitments' | t }}</dt>
-                  <dd>{{ row.outstanding | money: 'MYR' : 'RM ' }}</dd>
-                </div>
-                <div>
-                  <dt>{{ 'Available' | t }}</dt>
-                  <dd>{{ row.available | money: 'MYR' : 'RM ' }}</dd>
-                </div>
+      <p class="muted mt-3">{{ 'Balances are current as of {0}. Only application and transfer activity is limited to the selected period.' | t: [report.generated_at | localDate: 'd MMM yyyy, h:mm a' : '+0800'] }}</p>
+      <dl class="metrics mt-4">
+        <div><dt>{{ 'Total VOT budget' | t }}</dt><dd>{{ report.totals.budget | money: 'MYR' : 'RM ' }}</dd></div>
+        <div><dt>{{ 'Assigned to departments' | t }}</dt><dd>{{ report.totals.assigned | money: 'MYR' : 'RM ' }}</dd></div>
+        <div><dt>{{ 'Unassigned to departments' | t }}</dt><dd>{{ report.totals.unassigned | money: 'MYR' : 'RM ' }}</dd></div>
+        <div><dt>{{ 'Available budget' | t }}</dt><dd>{{ report.totals.available | money: 'MYR' : 'RM ' }}</dd></div>
+        <div><dt>{{ 'Applications submitted' | t }}</dt><dd>{{ report.totals.submitted }}</dd></div>
+        <div><dt>{{ 'Applications approved' | t }}</dt><dd>{{ report.totals.approved }}</dd></div>
+        <div><dt>{{ 'Applications rejected' | t }}</dt><dd>{{ report.totals.rejected }}</dd></div>
+        <div><dt>{{ 'Approved amount in period' | t }}</dt><dd>{{ report.totals.approved_amount | money: 'MYR' : 'RM ' }}</dd></div>
+      </dl>
+    </section>
+    <section class="panel">
+      <h2>{{ 'VOT breakdown' | t }}</h2>
+      <p class="muted mb-4">{{ 'Expand a VOT to see how its budget is divided among departments.' | t }}</p>
+      @for (row of report.vots; track row.id) {
+        <details class="record">
+          <summary>
+            <span>
+              <strong>{{ row.code }} · {{ row.name }}</strong>
+              <small>{{ row.fund }}</small>
+              <small>{{ 'Available' | t }} · {{ row.available | money: 'MYR' : 'RM ' }}</small>
+            </span>
+          </summary>
+          <dl class="metrics mt-3 mb-4">
+            <div><dt>{{ 'Total allocation' | t }}</dt><dd>{{ row.budget | money: 'MYR' : 'RM ' }}</dd></div>
+            <div><dt>{{ 'Unassigned to departments' | t }}</dt><dd>{{ row.unassigned | money: 'MYR' : 'RM ' }}</dd></div>
+            <div><dt>{{ 'Reserved or used' | t }}</dt><dd>{{ row.reserved | money: 'MYR' : 'RM ' }}</dd></div>
+            <div><dt>{{ 'Available' | t }}</dt><dd>{{ row.available | money: 'MYR' : 'RM ' }}</dd></div>
+          </dl>
+          @for (department of row.departments; track department.id) {
+            <article class="department">
+              <h3>{{ department.code }} · {{ department.name }}</h3>
+              <dl class="metrics mt-2">
+                <div><dt>{{ 'Allocated' | t }}</dt><dd>{{ department.budget | money: 'MYR' : 'RM ' }}</dd></div>
+                <div><dt>{{ 'Reserved or used' | t }}</dt><dd>{{ department.reserved | money: 'MYR' : 'RM ' }}</dd></div>
+                <div><dt>{{ 'Available' | t }}</dt><dd>{{ department.available | money: 'MYR' : 'RM ' }}</dd></div>
+                <div><dt>{{ 'Approved amount in period' | t }}</dt><dd>{{ department.approved_amount | money: 'MYR' : 'RM ' }}</dd></div>
               </dl>
-              <p class="muted">
-                {{
-                  'Spent: {0}'
-                    | t
-                      : [
-                          (row.percentage === null ? 'N/A (no allocation)' : row.percentage + '%')
-                            | t,
-                        ]
-                }}
-              </p>
+              <p class="muted mt-2">{{ '{0} submitted · {1} approved · {2} rejected' | t: [department.submitted, department.approved, department.rejected] }}</p>
             </article>
           } @empty {
-            <p class="state">{{ 'No department allocations match these filters.' | t }}</p>
+            <p class="muted">{{ 'This VOT has no department allocations.' | t }}</p>
           }
-        </div>
-      } @else {
-        <div class="monthly-list">
-          @for (month of report.monthly; track month.month) {
-            <div>
-              <span>{{ months[month.month - 1] | t }}</span
-              ><strong>{{ month.paid | money: 'MYR' : 'RM ' }}</strong>
-            </div>
-          }
-        </div>
+        </details>
+      } @empty {
+        <p class="state">{{ 'No VOT allocations match these filters.' | t }}</p>
       }
-      <p class="muted mt-4">
-        {{
-          'Balance before unpaid commitments: {0}. Spending percentage = paid ÷ allocated; N/A means there is no allocation.'
-            | t: [report.totals.balance | money: 'MYR' : 'RM ']
-        }}
-      </p>
-      <p class="muted mt-2">
-        {{
-          'Generated {0} (Malaysia time). These are current balances, not a historical month-end snapshot.'
-            | t: [report.generated_at | localDate: 'd MMM yyyy, h:mm a' : '+0800']
-        }}
-      </p>
+    </section>
+    <section class="panel">
+      <h2>{{ 'Transfers in this period' | t }}</h2>
+      @for (entry of report.transfers; track entry.id) {
+        <article class="department">
+          <div class="heading">
+            <h3>{{ entry.source_label }} → {{ entry.destination_label }}</h3>
+            <strong>{{ entry.amount | money: 'MYR' : 'RM ' }}</strong>
+          </div>
+          <p class="muted">{{ entry.fund_label }} @if (entry.vot_label) { · {{ entry.vot_label }} }</p>
+          <p class="muted">{{ entry.occurred_at | localDate: 'd MMM yyyy, h:mm a' : '+0800' }} · {{ entry.actor_name }}</p>
+          <p class="mt-2">{{ entry.reason }}</p>
+        </article>
+      } @empty {
+        <p class="muted mt-2">{{ 'No transfers match this period and filters.' | t }}</p>
+      }
     </section>
   }
 </div>
