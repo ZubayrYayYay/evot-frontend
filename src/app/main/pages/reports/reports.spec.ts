@@ -5,28 +5,11 @@ import { provideRouter } from '@angular/router';
 import { Reports } from './reports';
 import { ReportDownload } from '../../../shared/services/report-download.service';
 const data = {
-  rows: [
-    {
-      id: 1,
-      sector_id: 2,
-      department: 'IT',
-      vot_allocation_id: 3,
-      vot_code: '24000',
-      master_fund_id: 4,
-      fund: 'Main',
-    },
-  ],
-  totals: {
-    allocated: '100.00',
-    paid: '25.00',
-    outstanding: '10.00',
-    available: '65.00',
-    balance: '75.00',
-    percentage: '25.00',
-    reconciliation_difference: '0.00',
-  },
-  monthly: [],
-  generated_at: '2026-10-09T00:00:00Z',
+  fiscal_year: 2026,
+  activity_year: 2026,
+  quarter: 2,
+  vots: [],
+  transfers: [],
 };
 describe('Reports', () => {
   let http: HttpTestingController;
@@ -40,34 +23,39 @@ describe('Reports', () => {
   afterEach(() => http.verify());
   it('loads filtered reports and exports the same filter selection', async () => {
     const f = TestBed.createComponent(Reports);
-    http.expectOne((r) => r.url === '/api/financial-reports').flush(data);
+    http.expectOne((r) => r.url === '/api/financial-reports/allocations').flush(data);
     const c = f.componentInstance;
-    c.sector = '2';
-    c.load();
+    await Promise.resolve();
+    c.quarter = '2';
+    void c.load();
     http
-      .expectOne((r) => r.url === '/api/financial-reports' && r.params.get('sector_id') === '2')
+      .expectOne((r) => r.url === '/api/financial-reports/allocations' && r.params.get('quarter') === '2')
       .flush(data);
+    await Promise.resolve();
     const save = vi.spyOn(TestBed.inject(ReportDownload), 'save').mockResolvedValue();
-    const pending = c.export('excel');
-    const blob = new Blob(['xlsx']);
+    const pending = c.export('csv');
+    const blob = new Blob(['csv']);
     http
-      .expectOne((r) => r.url.endsWith('/excel') && r.params.get('sector_id') === '2')
+      .expectOne((r) => r.url.endsWith('/allocations/csv') && r.params.get('quarter') === '2')
       .flush(blob);
     await pending;
-    expect(save).toHaveBeenCalledWith(blob, expect.stringContaining('.xlsx'));
+    expect(save).toHaveBeenCalledWith(blob, expect.stringContaining('-Q2-allocations.csv'));
     expect(c.exporting()).toBe(false);
   });
-  it('clears stale figures on report failure and allows retry', () => {
+  it('clears stale figures on report failure and allows retry', async () => {
     const c = TestBed.createComponent(Reports).componentInstance;
-    http.expectOne((r) => r.url === '/api/financial-reports').flush(data);
-    c.load();
+    http.expectOne((r) => r.url === '/api/financial-reports/allocations').flush(data);
+    await Promise.resolve();
+    void c.load();
     http
-      .expectOne((r) => r.url === '/api/financial-reports')
+      .expectOne((r) => r.url === '/api/financial-reports/allocations')
       .flush({}, { status: 503, statusText: 'Unavailable' });
+    await Promise.resolve();
     expect(c.data()).toBeNull();
     expect(c.error()).toContain('Could not load');
-    c.load();
-    http.expectOne((r) => r.url === '/api/financial-reports').flush(data);
+    await Promise.resolve();
+    void c.load();
+    http.expectOne((r) => r.url === '/api/financial-reports/allocations').flush(data);
     expect(c.error()).toBe('');
   });
 });

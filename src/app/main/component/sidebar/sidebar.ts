@@ -13,7 +13,6 @@ import {
   bootstrapPersonCircle,
   bootstrapShieldLock,
   bootstrapSpeedometer2,
-  bootstrapWallet2,
   bootstrapPower,
 } from '@ng-icons/bootstrap-icons';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -26,7 +25,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       bootstrapSpeedometer2,
       bootstrapGear,
       bootstrapBank,
-      bootstrapWallet2,
       bootstrapDiagram3,
       bootstrapFileEarmarkText,
       bootstrapGrid,
@@ -60,7 +58,6 @@ export class Sidebar {
   sidebarItems = [
     { name: 'Dashboard', icon: 'bootstrapSpeedometer2', link: '/dashboard' },
     { name: 'Master Fund', icon: 'bootstrapBank', link: '/master-fund' },
-    // { name: 'Fund Management', icon: 'bootstrapWallet2', link: '/fund-management' },
     {
       name: 'Allocation',
       icon: 'bootstrapDiagram3',
@@ -71,7 +68,6 @@ export class Sidebar {
       ],
     },
     { name: 'Fund Application', icon: 'bootstrapFileEarmarkText', link: '/fund-application' },
-    { name: 'Expenditure', icon: 'bootstrapWallet2', link: '/expenditures' },
     { name: 'Reports', icon: 'bootstrapJournalText', link: '/reports' },
     { name: 'Sector Management', icon: 'bootstrapGrid', link: '/sector-management' },
     { name: 'User Management', icon: 'bootstrapPeople', link: '/user-management' },

@@ -1,0 +1,67 @@
+<dialog #dialog class="modal" aria-labelledby="transfer-title" (cancel)="close($event)">
+  <div class="modal-box">
+    <h2 id="transfer-title">{{ 'Transfer balance' | t }}</h2>
+    <p class="muted mt-2">{{ source()?.code }} · {{ source()?.name }}</p>
+    @if (error()) {
+      <p class="alert alert-error mt-3" role="alert">{{ error() | t }}</p>
+    }
+    @if (loading()) {
+      <p class="mt-3" role="status">{{ 'Loading transfer destinations…' | t }}</p>
+    } @else if (options(); as choices) {
+      <p class="mt-3">{{ choices.context }}</p>
+      <p class="mt-2">
+        {{ 'Available to transfer' | t }}
+        <strong>{{ choices.available | money: 'MYR' : 'RM ' }}</strong>
+      </p>
+      <p class="muted mt-2">
+        {{ (isVot() ? 'Choose another VOT in this master fund.' : 'Choose an active department. If needed, eVOT will create its allocation under this VOT.') | t }}
+      </p>
+      @if (choices.destinations.length) {
+        <form class="space-y-3 mt-4" [formGroup]="form" (ngSubmit)="submit()">
+          <fieldset class="space-y-3" [disabled]="saving() || retrying()">
+            <label class="field">
+              <span>{{ 'Destination' | t }}</span>
+              <select class="select w-full" formControlName="destination_id" required>
+                <option value="">{{ 'Choose a destination' | t }}</option>
+                @for (item of choices.destinations; track item.id) {
+                  <option [value]="item.id">{{ item.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              <span>{{ 'Transfer amount (RM)' | t }}</span>
+              <input class="input w-full" formControlName="amount" inputmode="decimal" placeholder="0.00" required />
+            </label>
+            @if (form.controls.amount.value) {
+              @if (validAmount && form.controls.amount.valid) {
+                <p class="muted">{{ 'Available after transfer' | t }} {{ remaining | money: 'MYR' : 'RM ' }}</p>
+              } @else {
+                <p class="text-error">{{ 'Enter an amount within the available balance, with up to two decimal places.' | t }}</p>
+              }
+            }
+            <label class="field">
+              <span>{{ 'Reason for transfer' | t }}</span>
+              <textarea class="textarea w-full" formControlName="reason" maxlength="500" rows="3" required></textarea>
+            </label>
+          </fieldset>
+          <div class="modal-action">
+            <button class="btn btn-ghost" type="button" [disabled]="saving()" (click)="close()">{{ 'Cancel' | t }}</button>
+            <button class="btn btn-primary" type="submit" [disabled]="saving() || form.invalid || !validAmount || !form.controls.reason.value.trim()">
+              {{ (saving() ? 'Saving…' : retrying() ? 'Retry transfer' : 'Confirm transfer') | t }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p class="muted mt-3">{{ 'There are no eligible destinations.' | t }}</p>
+      }
+    }
+    @if (!options()?.destinations?.length || loading()) {
+      <div class="modal-action">
+        <button class="btn btn-ghost" type="button" [disabled]="loading() || saving()" (click)="close()">{{ 'Close' | t }}</button>
+        @if (error() && !options()) {
+          <button class="btn btn-primary" type="button" [disabled]="loading() || saving()" (click)="loadOptions()">{{ 'Retry' | t }}</button>
+        }
+      </div>
+    }
+  </div>
+</dialog>

@@ -1,5 +1,6 @@
 import { I18N_IMPORTS } from '../../i18n/i18n';
 import { AuthService } from '../../services/auth.service';
+import { BalanceTransfer } from './balance-transfer';
 import { CanDirective } from '../../directives/can.directive';
 import {
   Component,
@@ -39,7 +40,7 @@ import {
 
 @Component({
   selector: 'app-budget-allocation',
-  imports: [...I18N_IMPORTS, CanDirective, ReactiveFormsModule, RouterLink],
+  imports: [...I18N_IMPORTS, CanDirective, ReactiveFormsModule, RouterLink, BalanceTransfer],
   templateUrl: './budget-allocation.html',
   styleUrl: '../budget-workspace.css',
 })
@@ -100,7 +101,12 @@ export class BudgetAllocation implements OnInit {
     return this.isVot ? 'Master fund' : 'VOT budget';
   }
   get usedLabel() {
-    return this.isVot ? 'Assigned to departments' : 'Payments and reserved budget';
+    return this.isVot ? 'Assigned to departments' : 'Reserved or used';
+  }
+  transferCompleted() {
+    this.success.set('Balance transferred.');
+    this.reload.next();
+    this.loadOptions();
   }
   get totalPages() {
     return Math.max(1, Math.ceil(this.total() / 10));

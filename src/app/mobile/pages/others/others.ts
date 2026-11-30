@@ -13,7 +13,6 @@ import {
   bootstrapPersonCircle,
   bootstrapShieldLock,
   bootstrapSpeedometer2,
-  bootstrapWallet2,
   bootstrapPower,
 } from '@ng-icons/bootstrap-icons';
 import { RouterLink } from '@angular/router';
@@ -26,7 +25,6 @@ import { RouterLink } from '@angular/router';
       bootstrapSpeedometer2,
       bootstrapGear,
       bootstrapBank,
-      bootstrapWallet2,
       bootstrapDiagram3,
       bootstrapFileEarmarkText,
       bootstrapGrid,
@@ -52,10 +50,8 @@ export class Others {
     return !link || this.auth.canVisit(link);
   }
   otherItems = [
-    { name: 'Expenditure', icon: 'bootstrapWallet2', link: '/mobile/others/expenditures' },
     { name: 'Reports', icon: 'bootstrapJournalText', link: '/mobile/others/reports' },
     { name: 'Master Fund', icon: 'bootstrapBank', link: '/mobile/others/master-fund' },
-    // { name: 'Fund Management', icon: 'bootstrapWallet2', link: '/mobile/others/fund-management' },
     { name: 'Sector Management', icon: 'bootstrapGrid', link: '/mobile/others/sector-management' },
     { name: 'User Management', icon: 'bootstrapPeople', link: '/mobile/others/user-management' },
     {

@@ -1,118 +1,158 @@
-import { I18N_IMPORTS } from '../../../shared/i18n/i18n';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { budgetError } from '../../../shared/budget-ui';
+import { I18N_IMPORTS } from '../../../shared/i18n/i18n';
 import { AuthService } from '../../../shared/services/auth.service';
-import { APP_RUNTIME } from '../../../shared/services/runtime';
 import { ReportDownload } from '../../../shared/services/report-download.service';
-import { Router, RouterLink } from '@angular/router';
+
+interface Metrics {
+  budget: string;
+  reserved: string;
+  available: string;
+  submitted: number;
+  approved: number;
+  rejected: number;
+  approved_amount: string;
+}
+interface Department extends Metrics {
+  id: number;
+  code: string;
+  name: string;
+}
+interface Vot extends Metrics {
+  id: number;
+  code: string;
+  name: string;
+  fund_id: number;
+  fund: string;
+  assigned: string;
+  unassigned: string;
+  departments: Department[];
+}
+interface Transfer {
+  id: number;
+  kind: 'vot' | 'department';
+  fund_label: string;
+  vot_label: string | null;
+  source_label: string;
+  destination_label: string;
+  amount: string;
+  reason: string;
+  actor_name: string;
+  occurred_at: string;
+}
+interface AllocationReport {
+  fiscal_year: number;
+  activity_year: number;
+  quarter: number | null;
+  starts_on: string;
+  ends_on: string;
+  generated_at: string;
+  totals: Metrics & { assigned: string; unassigned: string };
+  vots: Vot[];
+  transfers: Transfer[];
+}
+
 @Component({
   selector: 'app-reports',
-  imports: [...I18N_IMPORTS, FormsModule, RouterLink],
+  imports: [...I18N_IMPORTS, FormsModule],
   templateUrl: './reports.html',
   styleUrl: './finance.css',
 })
 export class Reports {
   readonly auth = inject(AuthService);
-  readonly runtime = inject(APP_RUNTIME);
   private http = inject(HttpClient);
   private download = inject(ReportDownload);
-  private router = inject(Router);
+  private reportParams = new HttpParams();
+  private readonly endpoint = '/api/financial-reports';
   year = new Date().getFullYear();
-  sector = '';
-  vot = '';
+  quarter = '';
+  activityYear: number | null = null;
   fund = '';
-  data = signal<any>(null);
-  allRows = signal<any[]>([]);
-  loading = signal(false);
-  exporting = signal(false);
-  error = signal('');
-  exportError = signal('');
-  view = 'summary';
-  readonly months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  get expenditureLink() {
-    return this.router.url.startsWith('/mobile') ? '/mobile/others/expenditures' : '/expenditures';
-  }
+  vot = '';
+  readonly data = signal<AllocationReport | null>(null);
+  readonly choices = signal<Vot[]>([]);
+  readonly loading = signal(false);
+  readonly exporting = signal(false);
+  readonly error = signal('');
+  readonly exportError = signal('');
+
   constructor() {
-    this.load(true);
+    void this.load();
   }
-  params() {
-    let p = new HttpParams().set('fiscal_year', this.year);
-    if (this.sector) p = p.set('sector_id', this.sector);
-    if (this.vot) p = p.set('vot_allocation_id', this.vot);
-    if (this.fund) p = p.set('master_fund_id', this.fund);
-    return p;
+
+  get funds() {
+    return [...new Map(this.choices().map((vot) => [vot.fund_id, vot.fund]))].map(([id, name]) => ({ id, name }));
   }
-  unique(id: string, label: string) {
-    return Array.from(
-      new Map(this.allRows().map((r) => [r[id], { id: r[id], label: r[label] }])).values(),
-    );
+
+  get vots() {
+    return this.choices().filter((vot) => !this.fund || vot.fund_id === Number(this.fund));
   }
+
   yearChanged() {
-    this.sector = '';
-    this.vot = '';
     this.fund = '';
-    this.load(true);
+    this.vot = '';
+    this.choices.set([]);
+    void this.load();
   }
-  load(options = false) {
-    if (this.loading()) return;
-    this.loading.set(true);
+
+  async load() {
+    if (this.loading() || this.exporting()) return;
     this.error.set('');
+    this.exportError.set('');
     this.data.set(null);
-    this.http.get<any>('/api/financial-reports', { params: this.params() }).subscribe({
-      next: (r) => {
-        this.data.set(r);
-        if (options) this.allRows.set(r.rows);
-        this.loading.set(false);
-      },
-      error: (e) => {
-        this.loading.set(false);
-        this.error.set(e.error?.message || 'Could not load the report. Please retry.');
-      },
-    });
+    if (!Number.isInteger(this.year) || this.year < 1901 || this.year > 2155) {
+      this.error.set('Enter a valid financial year.');
+      return;
+    }
+    if (this.activityYear !== null && (!Number.isInteger(this.activityYear) || this.activityYear < 1901 || this.activityYear > 2155)) {
+      this.error.set('Enter a valid activity year.');
+      return;
+    }
+    let params = new HttpParams().set('fiscal_year', this.year);
+    if (this.activityYear !== null) params = params.set('activity_year', this.activityYear);
+    if (this.quarter) params = params.set('quarter', this.quarter);
+    if (this.fund) params = params.set('master_fund_id', this.fund);
+    if (this.vot) params = params.set('vot_allocation_id', this.vot);
+    this.loading.set(true);
+    try {
+      const report = await firstValueFrom(this.http.get<AllocationReport>(this.endpoint + '/allocations', { params }));
+      this.data.set(report);
+      this.reportParams = params;
+      if (!params.has('master_fund_id') && !params.has('vot_allocation_id')) this.choices.set(report.vots);
+    } catch (error) {
+      this.error.set(budgetError(error, 'Could not load the report. Please retry.'));
+    } finally {
+      this.loading.set(false);
+    }
   }
+
   async export(kind: 'excel' | 'csv') {
-    if (this.exporting() || this.loading() || !this.data()) return;
+    const report = this.data();
+    if (!report || this.exporting() || this.loading() || (kind === 'excel' && report.quarter)) return;
     this.exporting.set(true);
     this.exportError.set('');
     try {
       const blob = await firstValueFrom(
-        this.http.get('/api/financial-reports/' + kind, {
-          params: this.params(),
+        this.http.get(this.endpoint + (kind === 'excel' ? '/excel' : '/allocations/csv'), {
+          params: this.reportParams,
           responseType: 'blob',
         }),
       );
-      await this.download.save(
-        blob,
-        `eVOT-${this.year}-report.${kind === 'excel' ? 'xlsx' : 'csv'}`,
-      );
-    } catch (e: any) {
+      const period = (report.activity_year === report.fiscal_year ? '' : report.activity_year + '-') + (report.quarter ? 'Q' + report.quarter : 'annual');
+      await this.download.save(blob, 'eVOT-' + report.fiscal_year + (kind === 'excel' ? '-report.xlsx' : '-' + period + '-allocations.csv'));
+    } catch (error: any) {
       let message = 'Could not download the report. Please retry.';
-      if (e?.error instanceof Blob) {
+      if (error.error instanceof Blob) {
         try {
-          message = JSON.parse(await e.error.text()).message || message;
+          message = JSON.parse(await error.error.text()).message || message;
         } catch {}
       }
       this.exportError.set(message);
     } finally {
       this.exporting.set(false);
     }
-  }
-  print() {
-    window.print();
   }
 }
