@@ -87,8 +87,41 @@
         <div><dt>{{ 'Applications approved' | t }}</dt><dd>{{ report.totals.approved }}</dd></div>
         <div><dt>{{ 'Applications rejected' | t }}</dt><dd>{{ report.totals.rejected }}</dd></div>
         <div><dt>{{ 'Approved amount in period' | t }}</dt><dd>{{ report.totals.approved_amount | money: 'MYR' : 'RM ' }}</dd></div>
+        @if (report.totals.paid !== undefined) {
+          <div><dt>{{ 'Actual paid in period' | t }}</dt><dd>{{ report.totals.paid | money: 'MYR' : 'RM ' }}</dd></div>
+        }
       </dl>
     </section>
+    @if (votChartOption() || monthlyChartOption() || departmentShareOption()) {
+      <section class="panel space-y-5">
+        <div>
+          <h2>{{ 'Visual Analytics' | t }}</h2>
+          <p class="muted">{{ 'Interactive charts comparing VOT allocations, monthly disbursements, and department share.' | t }}</p>
+        </div>
+        @if (votChartOption(); as votOpt) {
+          <div>
+            <h3 class="font-semibold text-sm mb-2">{{ 'VOT Budget Utilization' | t }}</h3>
+            <app-echart [option]="votOpt" height="270px"></app-echart>
+          </div>
+        }
+        @if (monthlyChartOption() || departmentShareOption()) {
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            @if (monthlyChartOption(); as mOpt) {
+              <div>
+                <h3 class="font-semibold text-sm mb-2">{{ 'Monthly Expenditure in Period' | t }}</h3>
+                <app-echart [option]="mOpt" height="260px"></app-echart>
+              </div>
+            }
+            @if (departmentShareOption(); as dOpt) {
+              <div>
+                <h3 class="font-semibold text-sm mb-2">{{ 'Top Departments Allocation Share' | t }}</h3>
+                <app-echart [option]="dOpt" height="260px"></app-echart>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
     <section class="panel">
       <h2>{{ 'VOT breakdown' | t }}</h2>
       <p class="muted mb-4">{{ 'Expand a VOT to see how its budget is divided among departments.' | t }}</p>
@@ -107,9 +140,23 @@
             <div><dt>{{ 'Reserved or used' | t }}</dt><dd>{{ row.reserved | money: 'MYR' : 'RM ' }}</dd></div>
             <div><dt>{{ 'Available' | t }}</dt><dd>{{ row.available | money: 'MYR' : 'RM ' }}</dd></div>
           </dl>
+          @if (auth.hasPermission('view_vot_allocation')) {
+            <div class="mb-3">
+              <button type="button" class="btn btn-xs btn-outline" (click)="reportModal?.openVot(row.id)">
+                {{ 'View detailed VOT report' | t }}
+              </button>
+            </div>
+          }
           @for (department of row.departments; track department.id) {
             <article class="department">
-              <h3>{{ department.code }} · {{ department.name }}</h3>
+              <div class="flex justify-between items-center gap-2 flex-wrap">
+                <h3>{{ department.code }} · {{ department.name }}</h3>
+                @if (auth.hasPermission('view_sector_allocation')) {
+                  <button type="button" class="btn btn-xs btn-ghost text-primary" (click)="reportModal?.openSector(department.id)">
+                    {{ 'View details' | t }}
+                  </button>
+                }
+              </div>
               <dl class="metrics mt-2">
                 <div><dt>{{ 'Allocated' | t }}</dt><dd>{{ department.budget | money: 'MYR' : 'RM ' }}</dd></div>
                 <div><dt>{{ 'Reserved or used' | t }}</dt><dd>{{ department.reserved | money: 'MYR' : 'RM ' }}</dd></div>
@@ -144,3 +191,4 @@
     </section>
   }
 </div>
+<app-allocation-report-modal #reportModal />

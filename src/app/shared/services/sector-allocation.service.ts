@@ -36,4 +36,8 @@ export class SectorAllocationService {
   deleteSectorAllocation(id: number): Observable<any> {
     return this.http.delete<any>(`${this.apiUrl}/${id}`, this.getHeaders());
   }
+
+  getSectorAllocationReport(id: number): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/${id}/report`, this.getHeaders());
+  }
 }

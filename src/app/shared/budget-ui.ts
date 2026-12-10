@@ -28,7 +28,7 @@ export interface AllocationRow {
 }
 export interface ApplicationRecord {
   id: number; application_number: string; title: string; justification: string;
-  requested_amount: string | number; status: 'pending' | 'approved' | 'rejected';
+  requested_amount: string | number; paid_amount?: string | number; status: 'pending' | 'approved' | 'rejected';
   reviewer_remarks?: string; document_path?: string; created_at: string;
   user?: { name: string };
   sector_allocation?: { sector?: { name: string }; vot_allocation?: { vot_code: string; name: string; master_fund?: { name: string; fiscal_year: number } } };

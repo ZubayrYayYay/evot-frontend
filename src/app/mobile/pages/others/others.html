@@ -1,16 +1,63 @@
-<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4">
-  @for (item of visibleItems; track $index) {
-    <button
-      class="bg-base-100 w-full shadow-sm hover:shadow-md transition-shadow p-4 rounded-lg flex flex-col items-center"
-      [routerLink]="item.link"
-      (click)="item.name === 'Log Out' ? openLogoutModal() : null"
+<div class="p-4 space-y-4 max-w-2xl mx-auto pb-8">
+  @if (user; as currentUser) {
+    <a
+      routerLink="/mobile/others/profile"
+      class="card bg-base-100 border border-base-200 shadow-sm hover:shadow-md transition-shadow"
     >
-      <div class="flex flex-col items-center gap-2">
-        <ng-icon [name]="item.icon" size="35" />
-        <div class="text-center">
-          <h2 class="text-lg font-bold">{{ item.name | t }}</h2>
+      <div class="card-body p-4 flex-row items-center gap-3">
+        <app-avatar [src]="currentUser.avatar_url" [name]="currentUser.name || 'User'" />
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="font-bold text-base truncate">{{ currentUser.name }}</h2>
+            @if (currentUser.role.name) {
+              <span class="badge badge-primary badge-soft badge-xs">
+                {{ currentUser.role.name }}
+              </span>
+            }
+          </div>
+          <p class="text-xs opacity-70 truncate mt-0.5">{{ currentUser.email }}</p>
+          @if (currentUser.sector?.name) {
+            <p class="text-xs opacity-60 truncate">{{ currentUser.sector?.name }}</p>
+          }
+        </div>
+        <div class="flex items-center gap-1 text-xs opacity-60 shrink-0">
+          <span>{{ 'View profile' | t }}</span>
+          <ng-icon name="bootstrapChevronRight" size="16" />
         </div>
       </div>
-    </button>
+    </a>
+  }
+
+  @for (group of visibleGroups; track group.title) {
+    <ul class="menu bg-base-100 rounded-box w-full border border-base-200 shadow-sm p-2">
+      <li class="menu-title text-xs uppercase tracking-wider opacity-60 px-3 pt-1 pb-1.5">
+        {{ group.title | t }}
+      </li>
+      @for (item of group.items; track item.name) {
+        <li>
+          @if (item.link) {
+            <a [routerLink]="item.link" class="flex items-center justify-between py-2.5 px-3">
+              <span class="flex items-center gap-3 min-w-0">
+                <ng-icon [name]="item.icon" size="18" class="shrink-0 opacity-80" />
+                <span class="font-medium truncate">{{ item.name | t }}</span>
+              </span>
+              <ng-icon name="bootstrapChevronRight" size="16" class="opacity-40 shrink-0" />
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="flex items-center justify-between py-2.5 px-3 text-error"
+              (click)="openLogoutModal()"
+            >
+              <span class="flex items-center gap-3 min-w-0">
+                <ng-icon [name]="item.icon" size="18" class="shrink-0" />
+                <span class="font-medium">{{ item.name | t }}</span>
+              </span>
+              <ng-icon name="bootstrapChevronRight" size="16" class="opacity-50 shrink-0" />
+            </button>
+          }
+        </li>
+      }
+    </ul>
   }
 </div>

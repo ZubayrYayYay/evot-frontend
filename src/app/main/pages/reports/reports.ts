@@ -1,15 +1,23 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { budgetError } from '../../../shared/budget-ui';
-import { I18N_IMPORTS } from '../../../shared/i18n/i18n';
+import { I18N_IMPORTS, I18n } from '../../../shared/i18n/i18n';
 import { AuthService } from '../../../shared/services/auth.service';
 import { ReportDownload } from '../../../shared/services/report-download.service';
+import { ThemeService } from '../../../shared/services/theme.service';
+import { AllocationReportModalComponent } from '../../../shared/components/budget-allocation/allocation-report-modal';
+import {
+  EchartComponent,
+  EchartOption,
+  echartPalette,
+} from '../../../shared/components/echart/echart';
 
 interface Metrics {
   budget: string;
   reserved: string;
+  paid?: string;
   available: string;
   submitted: number;
   approved: number;
@@ -53,11 +61,25 @@ interface AllocationReport {
   totals: Metrics & { assigned: string; unassigned: string };
   vots: Vot[];
   transfers: Transfer[];
+  monthly?: { month: number; amount: string }[];
+  department_summary?: {
+    code: string;
+    name: string;
+    allocated: string;
+    reserved: string;
+    paid: string;
+    available: string;
+  }[];
 }
+
+const REPORT_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
 
 @Component({
   selector: 'app-reports',
-  imports: [...I18N_IMPORTS, FormsModule],
+  imports: [...I18N_IMPORTS, FormsModule, EchartComponent, AllocationReportModalComponent],
   templateUrl: './reports.html',
   styleUrl: './finance.css',
 })
@@ -65,6 +87,8 @@ export class Reports {
   readonly auth = inject(AuthService);
   private http = inject(HttpClient);
   private download = inject(ReportDownload);
+  private theme = inject(ThemeService);
+  private i18n = inject(I18n);
   private reportParams = new HttpParams();
   private readonly endpoint = '/api/financial-reports';
   year = new Date().getFullYear();
@@ -73,11 +97,146 @@ export class Reports {
   fund = '';
   vot = '';
   readonly data = signal<AllocationReport | null>(null);
+  @ViewChild('reportModal') reportModal?: AllocationReportModalComponent;
   readonly choices = signal<Vot[]>([]);
   readonly loading = signal(false);
   readonly exporting = signal(false);
   readonly error = signal('');
   readonly exportError = signal('');
+
+  readonly votChartOption = computed<EchartOption | null>(() => {
+    const report = this.data();
+    const vots = report?.vots ?? [];
+    if (vots.length === 0) return null;
+    const p = echartPalette(this.theme.dark());
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: p.tooltipBg,
+        borderColor: p.tooltipBorder,
+        textStyle: { color: p.text },
+      },
+      legend: { top: 0, textStyle: { color: p.muted, fontSize: 11 } },
+      grid: { left: 12, right: 16, top: 36, bottom: 16, containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: vots.map((v) => v.code),
+        axisLabel: { color: p.muted },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: {
+          color: p.muted,
+          formatter: (val: number) => `RM ${(val / 1000).toFixed(0)}k`,
+        },
+        splitLine: { lineStyle: { color: p.splitLine } },
+      },
+      series: [
+        {
+          name: this.i18n.t('Total allocation'),
+          type: 'bar',
+          itemStyle: { color: p.primary, borderRadius: [3, 3, 0, 0] },
+          data: vots.map((v) => Number(v.budget)),
+        },
+        {
+          name: this.i18n.t('Assigned'),
+          type: 'bar',
+          itemStyle: { color: p.secondary, borderRadius: [3, 3, 0, 0] },
+          data: vots.map((v) => Number(v.assigned)),
+        },
+        {
+          name: this.i18n.t('Reserved or used'),
+          type: 'bar',
+          itemStyle: { color: p.warning, borderRadius: [3, 3, 0, 0] },
+          data: vots.map((v) => Number(v.reserved)),
+        },
+        {
+          name: this.i18n.t('Actual paid'),
+          type: 'bar',
+          itemStyle: { color: p.success, borderRadius: [3, 3, 0, 0] },
+          data: vots.map((v) => Number(v.paid ?? 0)),
+        },
+      ],
+    };
+  });
+
+  readonly monthlyChartOption = computed<EchartOption | null>(() => {
+    const report = this.data();
+    const monthly = report?.monthly ?? [];
+    if (monthly.length === 0) return null;
+    const p = echartPalette(this.theme.dark());
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: p.tooltipBg,
+        borderColor: p.tooltipBorder,
+        textStyle: { color: p.text },
+      },
+      grid: { left: 12, right: 16, top: 20, bottom: 14, containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: REPORT_MONTHS,
+        axisLabel: { color: p.muted },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: {
+          color: p.muted,
+          formatter: (val: number) => `RM ${(val / 1000).toFixed(0)}k`,
+        },
+        splitLine: { lineStyle: { color: p.splitLine } },
+      },
+      series: [
+        {
+          name: this.i18n.t('Actual paid'),
+          type: 'line',
+          smooth: true,
+          itemStyle: { color: p.success },
+          lineStyle: { width: 3, color: p.success },
+          areaStyle: { color: 'rgba(22, 163, 74, 0.16)' },
+          data: monthly.map((m) => Number(m.amount)),
+        },
+      ],
+    };
+  });
+
+  readonly departmentShareOption = computed<EchartOption | null>(() => {
+    const report = this.data();
+    const depts = report?.department_summary ?? [];
+    if (depts.length === 0) return null;
+    const p = echartPalette(this.theme.dark());
+
+    return {
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: p.tooltipBg,
+        borderColor: p.tooltipBorder,
+        textStyle: { color: p.text },
+        formatter: '{b}: RM {c} ({d}%)',
+      },
+      legend: {
+        bottom: 0,
+        type: 'scroll',
+        textStyle: { color: p.muted, fontSize: 11 },
+      },
+      series: [
+        {
+          type: 'pie',
+          radius: ['42%', '68%'],
+          center: ['50%', '43%'],
+          label: { show: false },
+          itemStyle: { borderRadius: 5, borderWidth: 2, borderColor: 'transparent' },
+          data: depts.slice(0, 8).map((d) => ({
+            name: d.code,
+            value: Number(d.allocated),
+          })),
+        },
+      ],
+    };
+  });
 
   constructor() {
     void this.load();

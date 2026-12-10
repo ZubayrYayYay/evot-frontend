@@ -14,14 +14,19 @@
     <div class="flow">
       <strong>{{ '1. Choose a budget' | t }}</strong
       ><span aria-hidden="true">→</span><span>{{ '2. Explain the request' | t }}</span
-      ><span aria-hidden="true">→</span><span>{{ '3. Submit for review' | t }}</span>
+      ><span aria-hidden="true">→</span><span>{{ '3. Submit for review' | t }}</span
+      ><span aria-hidden="true">→</span><span>{{ '4. Manage expenditure' | t }}</span>
     </div>
     <p class="muted mt-3">
       {{
         'Submitting does not reserve funds. Approval commits the requested amount against the department budget; it does not record a payment.'
           | t
-      }}<a class="link" *appCan="'view_sector_allocation'" [routerLink]="allocationLink">{{
+      }}
+      <a class="link" *appCan="'view_sector_allocation'" [routerLink]="allocationLink">{{
         'View department allocations' | t
+      }}</a>
+      <a class="link ml-3" *appCan="'view_expenditure'" [routerLink]="expenditureLink">{{
+        'Manage expenditure' | t
       }}</a>
     </p>
   </section>
@@ -45,7 +50,7 @@
           (change)="changeStatus($any($event.target).value)"
         >
           @for (option of statusOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
+            <option [value]="option.value">{{ option.label | t }}</option>
           }
         </select></label
       ><button
@@ -121,6 +126,11 @@
                 </td>
                 <td class="money font-semibold">
                   {{ app.requested_amount | money: 'MYR' : 'RM ' }}
+                  @if (app.status === 'approved' && +($any(app.paid_amount) || 0) > 0) {
+                    <p class="muted mt-1">
+                      {{ 'Paid: {0}' | t: [app.paid_amount | money: 'MYR' : 'RM '] }}
+                    </p>
+                  }
                 </td>
                 <td>
                   <span class="badge" [class]="'badge status-' + app.status">{{
@@ -128,13 +138,28 @@
                   }}</span>
                 </td>
                 <td>
-                  <button
-                    class="btn btn-sm btn-outline"
-                    (click)="openDetails(app)"
-                    [attr.aria-label]="'View ' + app.application_number | t"
-                  >
-                    {{ (canReview && app.status === 'pending' ? 'Review' : 'View details') | t }}
-                  </button>
+                  <div class="actions">
+                    <button
+                      class="btn btn-sm btn-outline"
+                      (click)="openDetails(app)"
+                      [attr.aria-label]="'View ' + app.application_number | t"
+                    >
+                      {{ (canReview && app.status === 'pending' ? 'Review' : 'View details') | t }}
+                    </button>
+                    @if (app.status === 'approved') {
+                      <a
+                        class="btn btn-sm btn-primary"
+                        *appCan="'view_expenditure'"
+                        [routerLink]="expenditureLink"
+                        [queryParams]="{
+                          application_id: app.id,
+                          year: app.sector_allocation?.vot_allocation?.master_fund?.fiscal_year,
+                        }"
+                      >
+                        {{ 'Manage expenditure' | t }}
+                      </a>
+                    }
+                  </div>
                 </td>
               </tr>
             }
@@ -163,11 +188,26 @@
                 <dd>{{ app.created_at | localDate: 'dd MMM yyyy' : '+0800' }}</dd>
               </div>
             </dl>
-            <button class="btn btn-outline btn-sm" (click)="openDetails(app)">
-              {{
-                (canReview && app.status === 'pending' ? 'Review application' : 'View details') | t
-              }}
-            </button>
+            <div class="actions">
+              <button class="btn btn-outline btn-sm" (click)="openDetails(app)">
+                {{
+                  (canReview && app.status === 'pending' ? 'Review application' : 'View details') | t
+                }}
+              </button>
+              @if (app.status === 'approved') {
+                <a
+                  class="btn btn-primary btn-sm"
+                  *appCan="'view_expenditure'"
+                  [routerLink]="expenditureLink"
+                  [queryParams]="{
+                    application_id: app.id,
+                    year: app.sector_allocation?.vot_allocation?.master_fund?.fiscal_year,
+                  }"
+                >
+                  {{ 'Manage expenditure' | t }}
+                </a>
+              }
+            </div>
           </article>
         }
       </div>
@@ -194,7 +234,7 @@
 </div>
 <dialog
   #requestDialog
-  class="modal"
+  class="modal modal-bottom sm:modal-middle"
   aria-labelledby="request-title"
   (cancel)="closeRequest($event)"
 >
@@ -336,7 +376,7 @@
 </dialog>
 <dialog
   #detailsDialog
-  class="modal"
+  class="modal modal-bottom sm:modal-middle"
   aria-labelledby="details-title"
   (cancel)="closeDetails($event)"
 >
@@ -384,6 +424,22 @@
       @if (app.reviewer_remarks) {
         <h3 class="font-semibold mt-4">{{ 'Reviewer remarks' | t }}</h3>
         <p class="detail-text mt-2">{{ app.reviewer_remarks }}</p>
+      }
+      @if (app.status === 'approved') {
+        <div class="mt-4">
+          <a
+            class="btn btn-primary btn-sm"
+            *appCan="'view_expenditure'"
+            [routerLink]="expenditureLink"
+            [queryParams]="{
+              application_id: app.id,
+              year: app.sector_allocation?.vot_allocation?.master_fund?.fiscal_year,
+            }"
+            (click)="closeDetails()"
+          >
+            {{ 'Manage expenditure' | t }}
+          </a>
+        </div>
       }
       @if (canReview && app.status === 'pending') {
         <form

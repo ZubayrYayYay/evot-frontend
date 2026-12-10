@@ -8,6 +8,20 @@
       </p>
     </div>
     <div class="flex items-end gap-2">
+      @if (data(); as overview) {
+        @if (overview.financial_year_status; as fyStatus) {
+          <a
+            *appCan="'view_financial_year'"
+            [routerLink]="financialYearsLink"
+            class="badge badge-outline mb-3 capitalize"
+            [class.badge-success]="fyStatus === 'active'"
+            [class.badge-warning]="fyStatus === 'locked'"
+            [class.badge-error]="fyStatus === 'closed'"
+          >
+            {{ fyStatus | t }}
+          </a>
+        }
+      }
       <label class="fieldset"
         >{{ 'Financial year' | t
         }}<select
@@ -40,7 +54,7 @@
       ><button class="btn btn-sm" (click)="reload()">{{ 'Try again' | t }}</button>
     </div>
   } @else if (data(); as overview) {
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <article class="overview-stat">
         <p>{{ 'Total budget' | t }}</p>
         <strong>{{ overview.summary.total_budget | money: 'MYR' : 'RM ' }}</strong
@@ -63,6 +77,11 @@
         <strong>{{ overview.summary.committed | money: 'MYR' : 'RM ' }}</strong
         ><span>{{ 'Approved requests; not recorded payments' | t }}</span>
       </article>
+      <article class="overview-stat">
+        <p>{{ 'Actual paid' | t }}</p>
+        <strong class="text-success">{{ (overview.summary.paid ?? '0.00') | money: 'MYR' : 'RM ' }}</strong
+        ><span>{{ 'Disbursed expenditure vouchers' | t }}</span>
+      </article>
     </div>
     @if (overview.summary.fund_count === 0) {
       <section class="rounded-2xl border border-base-300 bg-base-100 p-8 text-center">
@@ -76,6 +95,50 @@
           'Manage master funds' | t
         }}</a>
       </section>
+    }
+    @if (budgetMixOption() || monthlyTrendOption()) {
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        @if (budgetMixOption(); as mixOpt) {
+          <section class="panel">
+            <h2 class="text-lg font-semibold">{{ 'Budget execution overview' | t }}</h2>
+            <p class="text-sm opacity-60 mt-1 mb-3">
+              {{ 'Share of funds across paid, unpaid commitments, available, and unallocated.' | t }}
+            </p>
+            <app-echart [option]="mixOpt" height="270px"></app-echart>
+          </section>
+        }
+        @if (monthlyTrendOption(); as trendOpt) {
+          <section class="panel">
+            <h2 class="text-lg font-semibold">{{ 'Monthly expenditure trend' | t }}</h2>
+            <p class="text-sm opacity-60 mt-1 mb-3">
+              {{ 'Recorded disbursement totals across each month of {0}.' | t: [year()] }}
+            </p>
+            <app-echart [option]="trendOpt" height="270px"></app-echart>
+          </section>
+        }
+      </div>
+    }
+    @if (departmentsOption() || votBreakdownOption()) {
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        @if (departmentsOption(); as deptOpt) {
+          <section class="panel">
+            <h2 class="text-lg font-semibold">{{ 'Top department utilization' | t }}</h2>
+            <p class="text-sm opacity-60 mt-1 mb-3">
+              {{ 'Comparison of allocated, committed, and paid amounts by department.' | t }}
+            </p>
+            <app-echart [option]="deptOpt" height="290px"></app-echart>
+          </section>
+        }
+        @if (votBreakdownOption(); as votOpt) {
+          <section class="panel">
+            <h2 class="text-lg font-semibold">{{ 'VOT allocation breakdown' | t }}</h2>
+            <p class="text-sm opacity-60 mt-1 mb-3">
+              {{ 'Budgeted vs assigned to departments vs paid expenditure across VOT codes.' | t }}
+            </p>
+            <app-echart [option]="votOpt" height="290px"></app-echart>
+          </section>
+        }
+      </div>
     }
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
       <section class="panel xl:col-span-2">

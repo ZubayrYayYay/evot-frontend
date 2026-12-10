@@ -28,7 +28,8 @@ h2 { font-size: 1.2rem; font-weight: 700; }
 .numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .numbers dt { font-size: .8rem; opacity: .7; }
 .numbers dd { font-weight: 650; margin-top: .3rem; overflow-wrap: anywhere; }
-.modal-box { width: calc(100% - 1.5rem); max-width: 42rem; max-height: 90dvh; }
+.modal-box { max-height: 90dvh; }
+@media (min-width: 640px) { .modal-box { width: calc(100% - 1.5rem); max-width: 42rem; } }
 .modal-box form { display: grid; gap: 1rem; margin-top: 1.25rem; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .modal-action { flex-wrap: wrap; }

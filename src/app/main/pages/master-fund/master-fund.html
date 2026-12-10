@@ -23,6 +23,12 @@
       [routerLink]="allocationLink"
       >{{ 'Manage VOT allocations' | t }}</a
     >
+    <a
+      class="link link-primary inline-block ml-2"
+      *appCan="'view_financial_year'"
+      routerLink="/financial-years"
+      >{{ 'Manage financial years' | t }}</a
+    >
   </div>
   @if (success()) {
     <div class="alert alert-success" role="status">
@@ -317,7 +323,7 @@
 
 <dialog
   #fundDialog
-  class="modal"
+  class="modal modal-bottom sm:modal-middle"
   aria-labelledby="fund-form-title"
   (cancel)="onDialogCancel($event)"
 >
@@ -436,7 +442,7 @@
 </dialog>
 <dialog
   #deleteDialog
-  class="modal"
+  class="modal modal-bottom sm:modal-middle"
   aria-labelledby="delete-fund-title"
   (cancel)="cancelDelete($event)"
 >

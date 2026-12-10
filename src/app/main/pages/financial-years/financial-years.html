@@ -1,0 +1,487 @@
+<div class="p-4 lg:p-6 max-w-7xl mx-auto space-y-5">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold flex items-center gap-2">
+        <ng-icon name="bootstrapCalendar3" class="text-primary"></ng-icon>
+        <span>{{ 'Financial Years' | t }}</span>
+      </h1>
+      <p class="text-sm text-base-content/70 mt-1">
+        {{
+          'Manage institutional financial cycles, lock active budgets against edits, close completed years, and choose the active reporting year.'
+            | t
+        }}
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="btn btn-primary btn-sm sm:btn-md"
+        *appCan="'create_financial_year'"
+        (click)="openCreateModal()"
+      >
+        <ng-icon name="bootstrapPlusLg"></ng-icon>
+        <span>{{ 'New Financial Year' | t }}</span>
+      </button>
+    </div>
+  </div>
+
+  @if (message()) {
+    <div class="alert alert-success shadow-sm">
+      <ng-icon name="bootstrapCheckCircle"></ng-icon>
+      <span>{{ message() }}</span>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-error shadow-sm">
+      <ng-icon name="bootstrapXCircle"></ng-icon>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="stat bg-base-100 rounded-box border border-base-200 shadow-sm p-4">
+      <div class="stat-title text-xs">{{ 'Total Financial Years' | t }}</div>
+      <div class="stat-value text-2xl">{{ summary().total_years }}</div>
+      <div class="stat-desc text-xs">{{ 'Configured cycles' | t }}</div>
+    </div>
+    <div class="stat bg-base-100 rounded-box border border-base-200 shadow-sm p-4">
+      <div class="stat-title text-xs">{{ 'Active Years' | t }}</div>
+      <div class="stat-value text-2xl text-success">{{ summary().active_years }}</div>
+      <div class="stat-desc text-xs">{{ 'Open for transactions' | t }}</div>
+    </div>
+    <div class="stat bg-base-100 rounded-box border border-base-200 shadow-sm p-4">
+      <div class="stat-title text-xs">{{ 'Locked & Closed' | t }}</div>
+      <div class="stat-value text-2xl text-warning">
+        {{ summary().locked_years + summary().closed_years }}
+      </div>
+      <div class="stat-desc text-xs">
+        {{ summary().locked_years }} {{ 'Locked' | t }} / {{ summary().closed_years }} {{ 'Closed' | t }}
+      </div>
+    </div>
+    <div class="stat bg-base-100 rounded-box border border-base-200 shadow-sm p-4">
+      <div class="stat-title text-xs">{{ 'Current Default Year' | t }}</div>
+      <div class="stat-value text-2xl text-primary">
+        {{ summary().current_year ?? '—' }}
+      </div>
+      <div class="stat-desc text-xs">{{ 'Used on Dashboard & Ledgers' | t }}</div>
+    </div>
+  </div>
+
+  @if (yearComparisonOption(); as chartOpt) {
+    <div class="card bg-base-100 border border-base-200 shadow-sm">
+      <div class="card-body p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="font-semibold text-base">{{ 'Multi-Year Budget & Execution Comparison' | t }}</h2>
+            <p class="text-xs text-base-content/60">
+              {{ 'Compare Master Budget, VOT allocations, approved commitments, and actual disbursements across years.' | t }}
+            </p>
+          </div>
+        </div>
+        <app-echart [option]="chartOpt" height="260px"></app-echart>
+      </div>
+    </div>
+  }
+
+  <div class="card bg-base-100 border border-base-200 shadow-sm">
+    <div class="card-body p-4 space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <label class="input input-bordered input-sm flex items-center gap-2 flex-1">
+          <ng-icon name="bootstrapSearch" class="text-base-content/50"></ng-icon>
+          <input
+            type="text"
+            class="grow"
+            [(ngModel)]="search"
+            (keyup.enter)="load()"
+            [placeholder]="'Search year, title, or notes...' | t"
+          />
+        </label>
+        <select
+          class="select select-bordered select-sm w-full sm:w-44"
+          [(ngModel)]="statusFilter"
+          (change)="load()"
+        >
+          <option value="">{{ 'All Statuses' | t }}</option>
+          <option value="active">{{ 'Active' | t }}</option>
+          <option value="locked">{{ 'Locked' | t }}</option>
+          <option value="closed">{{ 'Closed' | t }}</option>
+        </select>
+        <button type="button" class="btn btn-outline btn-sm" (click)="load()" [disabled]="loading()">
+          {{ 'Filter' | t }}
+        </button>
+      </div>
+
+      @if (loading()) {
+        <div class="flex justify-center py-10">
+          <span class="loading loading-spinner loading-md text-primary"></span>
+        </div>
+      } @else if (years().length === 0) {
+        <div class="text-center py-10 text-base-content/60">
+          {{ 'No financial years found for the current filter.' | t }}
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="table table-zebra table-sm sm:table-md">
+            <thead>
+              <tr>
+                <th>{{ 'Year' | t }}</th>
+                <th>{{ 'Fiscal Period' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+                <th class="text-right">{{ 'Master Funds' | t }}</th>
+                <th class="text-right">{{ 'VOT / Dept Assigned' | t }}</th>
+                <th class="text-right">{{ 'Committed / Paid' | t }}</th>
+                @if (canUpdate() || canDelete()) {
+                  <th class="text-right">{{ 'Actions' | t }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of years(); track item.id) {
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-base">{{ item.year }}</span>
+                      @if (item.is_current) {
+                        <span class="badge badge-primary badge-sm gap-1">
+                          <ng-icon name="bootstrapStarFill"></ng-icon>
+                          {{ 'Current' | t }}
+                        </span>
+                      }
+                    </div>
+                    <div class="text-xs font-medium text-base-content/80">{{ item.name }}</div>
+                    @if (item.notes) {
+                      <div class="text-xs text-base-content/60 line-clamp-1">{{ item.notes }}</div>
+                    }
+                  </td>
+                  <td class="text-xs whitespace-nowrap">
+                    <div>{{ item.starts_on }}</div>
+                    <div class="text-base-content/60">{{ item.ends_on }}</div>
+                  </td>
+                  <td>
+                    <span class="badge badge-sm" [ngClass]="statusBadgeClass(item.status)">
+                      {{ statusLabel(item.status) | t }}
+                    </span>
+                    @if (item.status === 'locked' && item.locked_by_name) {
+                      <div class="text-[11px] text-base-content/60 mt-1">
+                        {{ 'By' | t }} {{ item.locked_by_name }}
+                      </div>
+                    }
+                    @if (item.status === 'closed' && item.closed_by_name) {
+                      <div class="text-[11px] text-base-content/60 mt-1">
+                        {{ 'By' | t }} {{ item.closed_by_name }}
+                      </div>
+                    }
+                  </td>
+                  <td class="text-right whitespace-nowrap">
+                    <div class="font-medium">{{ rm(item.master_fund_budget) }}</div>
+                    <div class="text-xs text-base-content/60">
+                      {{ item.master_fund_count }} {{ 'funds' | t }}
+                    </div>
+                  </td>
+                  <td class="text-right whitespace-nowrap text-xs">
+                    <div>{{ rm(item.vot_allocated) }}</div>
+                    <div class="text-base-content/60">{{ rm(item.sector_allocated) }}</div>
+                  </td>
+                  <td class="text-right whitespace-nowrap text-xs">
+                    <div class="text-warning font-medium">{{ rm(item.committed_amount) }}</div>
+                    <div class="text-success font-medium">{{ rm(item.paid_amount) }}</div>
+                  </td>
+                  @if (canUpdate() || canDelete()) {
+                    <td class="text-right">
+                      <div class="flex flex-wrap justify-end gap-1">
+                        @if (canUpdate()) {
+                          @if (!item.is_current && item.status !== 'closed') {
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-xs text-primary"
+                              (click)="makeCurrent(item)"
+                              [title]="'Set as current default year' | t"
+                            >
+                              <ng-icon name="bootstrapStarFill"></ng-icon>
+                              <span>{{ 'Set Current' | t }}</span>
+                            </button>
+                          }
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-xs"
+                            (click)="openEditModal(item)"
+                            [title]="'Edit financial year details' | t"
+                          >
+                            <ng-icon name="bootstrapPencilSquare"></ng-icon>
+                            <span>{{ 'Edit' | t }}</span>
+                          </button>
+
+                          @if (item.status === 'active') {
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-xs text-warning"
+                              (click)="openStatusModal(item, 'locked')"
+                            >
+                              <ng-icon name="bootstrapLock"></ng-icon>
+                              <span>{{ 'Lock' | t }}</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-xs text-error"
+                              (click)="openStatusModal(item, 'closed')"
+                            >
+                              <ng-icon name="bootstrapXCircle"></ng-icon>
+                              <span>{{ 'Close' | t }}</span>
+                            </button>
+                          } @else if (item.status === 'locked') {
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-xs text-success"
+                              (click)="openStatusModal(item, 'active')"
+                            >
+                              <ng-icon name="bootstrapUnlock"></ng-icon>
+                              <span>{{ 'Unlock' | t }}</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-xs text-error"
+                              (click)="openStatusModal(item, 'closed')"
+                            >
+                              <ng-icon name="bootstrapXCircle"></ng-icon>
+                              <span>{{ 'Close' | t }}</span>
+                            </button>
+                          } @else {
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-xs text-success"
+                              (click)="openStatusModal(item, 'active')"
+                            >
+                              <ng-icon name="bootstrapUnlock"></ng-icon>
+                              <span>{{ 'Reopen' | t }}</span>
+                            </button>
+                          }
+                        }
+                        @if (canDelete()) {
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-xs text-error"
+                            [disabled]="item.is_current || item.master_fund_count > 0"
+                            (click)="openDeleteModal(item)"
+                            [title]="'Delete unused financial year' | t"
+                          >
+                            <ng-icon name="bootstrapTrash"></ng-icon>
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Financial Year Modal -->
+<dialog class="modal modal-bottom sm:modal-middle" [class.modal-open]="formOpen()">
+  <div class="modal-box">
+    <h3 class="font-bold text-lg mb-3">
+      {{ (editingId() === null ? 'New Financial Year' : 'Edit Financial Year') | t }}
+    </h3>
+    <div class="space-y-3">
+      <div class="form-control">
+        <label class="label py-1">
+          <span class="label-text font-medium">{{ 'Financial Year' | t }}</span>
+        </label>
+        <input
+          type="number"
+          class="input input-bordered input-sm w-full"
+          [(ngModel)]="formYear"
+          (ngModelChange)="onYearNumberChange()"
+          [disabled]="editingId() !== null"
+          min="2000"
+          max="2155"
+        />
+      </div>
+
+      <div class="form-control">
+        <label class="label py-1">
+          <span class="label-text font-medium">{{ 'Display Title' | t }}</span>
+        </label>
+        <input
+          type="text"
+          class="input input-bordered input-sm w-full"
+          [(ngModel)]="formName"
+          [placeholder]="'e.g. FY 2027' | t"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="form-control">
+          <label class="label py-1">
+            <span class="label-text font-medium">{{ 'Start Date' | t }}</span>
+          </label>
+          <input
+            type="date"
+            class="input input-bordered input-sm w-full"
+            [(ngModel)]="formStartsOn"
+          />
+        </div>
+        <div class="form-control">
+          <label class="label py-1">
+            <span class="label-text font-medium">{{ 'End Date' | t }}</span>
+          </label>
+          <input
+            type="date"
+            class="input input-bordered input-sm w-full"
+            [(ngModel)]="formEndsOn"
+          />
+        </div>
+      </div>
+
+      <div class="form-control">
+        <label class="label py-1">
+          <span class="label-text font-medium">{{ 'Notes' | t }}</span>
+        </label>
+        <textarea
+          class="textarea textarea-bordered textarea-sm w-full"
+          rows="2"
+          [(ngModel)]="formNotes"
+          [placeholder]="'Optional cycle notes or budget circulars...' | t"
+        ></textarea>
+      </div>
+
+      @if (editingId() === null) {
+        <label class="flex items-center gap-2 cursor-pointer pt-1">
+          <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" [(ngModel)]="formIsCurrent" />
+          <span class="text-sm">{{ 'Set as current default financial year' | t }}</span>
+        </label>
+      }
+    </div>
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-ghost btn-sm" (click)="formOpen.set(false)" [disabled]="saving()">
+        {{ 'Cancel' | t }}
+      </button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="saveForm()" [disabled]="saving()">
+        @if (saving()) {
+          <span class="loading loading-spinner loading-xs"></span>
+        }
+        <span>{{ 'Save Financial Year' | t }}</span>
+      </button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="formOpen.set(false)">{{ 'Close' | t }}</button>
+  </form>
+</dialog>
+
+<!-- Status Transition Modal -->
+<dialog class="modal modal-bottom sm:modal-middle" [class.modal-open]="statusModalOpen()">
+  <div class="modal-box">
+    @if (statusTarget(); as target) {
+      <h3 class="font-bold text-lg">
+        {{ 'Update Financial Year Status' | t }} — {{ target.year }}
+      </h3>
+      <p class="text-sm text-base-content/80 mt-2">
+        @if (targetStatus === 'locked') {
+          {{
+            'Locking this financial year prevents creating or modifying master funds, allocations, transfers, applications, and expenditures until unlocked.'
+              | t
+          }}
+        } @else if (targetStatus === 'closed') {
+          {{
+            'Closing this financial year finalizes reporting and prevents all budget changes for this year.'
+              | t
+          }}
+        } @else {
+          {{
+            'Activating this financial year allows authorised users to manage budgets, applications, and expenditures for this year.'
+              | t
+          }}
+        }
+      </p>
+
+      @if (targetStatus === 'closed' || (target.status === 'closed' && targetStatus === 'active')) {
+        <label class="flex items-start gap-2 cursor-pointer mt-4 p-3 rounded-lg bg-base-200/70">
+          <input
+            type="checkbox"
+            class="checkbox checkbox-primary checkbox-sm mt-0.5"
+            [(ngModel)]="syncMasterFunds"
+          />
+          <span class="text-sm">
+            @if (targetStatus === 'closed') {
+              {{ 'Also mark all master funds in this year as Closed' | t }}
+            } @else {
+              {{ 'Also reopen Closed master funds in this year as Active' | t }}
+            }
+          </span>
+        </label>
+      }
+
+      <div class="modal-action">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          (click)="statusModalOpen.set(false)"
+          [disabled]="saving()"
+        >
+          {{ 'Cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          [ngClass]="
+            targetStatus === 'active'
+              ? 'btn-success'
+              : targetStatus === 'locked'
+                ? 'btn-warning'
+                : 'btn-error'
+          "
+          (click)="confirmStatusChange()"
+          [disabled]="saving()"
+        >
+          @if (saving()) {
+            <span class="loading loading-spinner loading-xs"></span>
+          }
+          <span>{{ 'Confirm' | t }}</span>
+        </button>
+      </div>
+    }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="statusModalOpen.set(false)">{{ 'Close' | t }}</button>
+  </form>
+</dialog>
+
+<!-- Delete Modal -->
+<dialog class="modal modal-bottom sm:modal-middle" [class.modal-open]="deleteModalOpen()">
+  <div class="modal-box">
+    @if (deleteTarget(); as target) {
+      <h3 class="font-bold text-lg text-error">{{ 'Delete Financial Year' | t }}</h3>
+      <p class="text-sm mt-2">
+        {{ 'Are you sure you want to delete financial year' | t }} <strong>{{ target.year }}</strong>?
+      </p>
+      <div class="modal-action">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          (click)="deleteModalOpen.set(false)"
+          [disabled]="saving()"
+        >
+          {{ 'Cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-error btn-sm"
+          (click)="confirmDelete()"
+          [disabled]="saving()"
+        >
+          {{ 'Delete' | t }}
+        </button>
+      </div>
+    }
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="deleteModalOpen.set(false)">{{ 'Close' | t }}</button>
+  </form>
+</dialog>

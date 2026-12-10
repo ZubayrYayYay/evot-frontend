@@ -31,6 +31,11 @@ export const mainRoutes: Routes = [
       },
       { path: 'reports', loadComponent: () => import('./pages/reports/reports').then(m => m.Reports), title: 'Financial reports' },
       {
+        path: 'financial-years',
+        loadComponent: () => import('./pages/financial-years/financial-years').then((m) => m.FinancialYears),
+        title: 'Financial Years',
+      },
+      {
         path: 'master-fund',
         component: MasterFund,
         title: 'Master Fund',
@@ -45,6 +50,11 @@ export const mainRoutes: Routes = [
         path: 'fund-application',
         component: FundApplication,
         title: 'Fund Application',
+      },
+      {
+        path: 'expenditures',
+        loadComponent: () => import('./pages/expenditures/expenditures').then((m) => m.Expenditures),
+        title: 'Expenditure',
       },
       {
         path: 'sector-management',
