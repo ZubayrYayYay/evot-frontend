@@ -13,6 +13,16 @@
       </p>
     </div>
     <div class="flex items-center gap-2">
+      @if (years().length > 0) {
+        <button
+          type="button"
+          class="btn btn-outline btn-sm sm:btn-md"
+          [disabled]="pdfExporting()"
+          (click)="downloadPdf()"
+        >
+          {{ (pdfExporting() ? 'Generating PDF…' : 'Download PDF') | t }}
+        </button>
+      }
       <button
         type="button"
         class="btn btn-primary btn-sm sm:btn-md"

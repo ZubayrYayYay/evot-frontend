@@ -1121,5 +1121,20 @@
   "Budget & Finance": "Bajet & Kewangan",
   "Administration": "Pentadbiran",
   "Account": "Akaun",
-  "View profile": "Lihat profil"
+  "View profile": "Lihat profil",
+  "Download PDF": "Muat turun PDF",
+  "Download official PDF": "Muat turun PDF rasmi",
+  "Generating PDF…": "Menjana PDF…",
+  "Financial controls": "Kawalan kewangan",
+  "Super Admin settings that control system-wide budget and ledger rules.": "Tetapan Super Admin yang mengawal peraturan bajet dan lejar seluruh sistem.",
+  "Allow negative balances and adjustments": "Benarkan baki negatif dan pelarasan",
+  "When enabled, authorized users can record negative adjustment entries and approve or disburse amounts above remaining pool balances.": "Apabila diaktifkan, pengguna yang diberi kuasa boleh merekodkan pelarasan negatif dan meluluskan atau membayar amaun melebihi baki dana yang tinggal.",
+  "Negative balances and adjustment entries enabled.": "Baki negatif dan rekod pelarasan telah diaktifkan.",
+  "Negative balances and adjustment entries disabled.": "Baki negatif dan rekod pelarasan telah dinyahaktifkan.",
+  "Could not update financial system settings. Try again.": "Tetapan sistem kewangan tidak dapat dikemas kini. Cuba lagi.",
+  "Enter a non-zero amount with no more than 2 decimal places.": "Masukkan amaun bukan sifar dengan maksimum 2 tempat perpuluhan.",
+  "Enable expenditure module": "Aktifkan modul perbelanjaan",
+  "When disabled, the Expenditure menu, payment recording, and disbursement summaries are hidden across all accounts.": "Apabila dinyahaktifkan, menu Perbelanjaan, perekodan bayaran dan ringkasan pembayaran akan disembunyikan untuk semua akaun.",
+  "Expenditure module enabled.": "Modul perbelanjaan telah diaktifkan.",
+  "Expenditure module disabled.": "Modul perbelanjaan telah dinyahaktifkan."
 }

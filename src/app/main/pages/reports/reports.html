@@ -63,6 +63,9 @@
         </div>
         @if (auth.hasPermission('export_financial_report')) {
           <div class="actions">
+            <button class="btn btn-primary" [disabled]="exporting()" (click)="downloadPdf()">
+              {{ 'Download official PDF' | t }}
+            </button>
             <button class="btn btn-outline" [disabled]="exporting()" (click)="export('csv')">
               {{ 'Download allocation CSV' | t }}
             </button>
@@ -87,7 +90,7 @@
         <div><dt>{{ 'Applications approved' | t }}</dt><dd>{{ report.totals.approved }}</dd></div>
         <div><dt>{{ 'Applications rejected' | t }}</dt><dd>{{ report.totals.rejected }}</dd></div>
         <div><dt>{{ 'Approved amount in period' | t }}</dt><dd>{{ report.totals.approved_amount | money: 'MYR' : 'RM ' }}</dd></div>
-        @if (report.totals.paid !== undefined) {
+        @if (auth.expenditureEnabled() && report.totals.paid !== undefined) {
           <div><dt>{{ 'Actual paid in period' | t }}</dt><dd>{{ report.totals.paid | money: 'MYR' : 'RM ' }}</dd></div>
         }
       </dl>
@@ -104,16 +107,16 @@
             <app-echart [option]="votOpt" height="270px"></app-echart>
           </div>
         }
-        @if (monthlyChartOption() || departmentShareOption()) {
+        @if ((auth.expenditureEnabled() && monthlyChartOption()) || departmentShareOption()) {
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            @if (monthlyChartOption(); as mOpt) {
+            @if (auth.expenditureEnabled() && monthlyChartOption(); as mOpt) {
               <div>
                 <h3 class="font-semibold text-sm mb-2">{{ 'Monthly Expenditure in Period' | t }}</h3>
                 <app-echart [option]="mOpt" height="260px"></app-echart>
               </div>
             }
             @if (departmentShareOption(); as dOpt) {
-              <div>
+              <div [class.lg:col-span-2]="!(auth.expenditureEnabled() && monthlyChartOption())">
                 <h3 class="font-semibold text-sm mb-2">{{ 'Top Departments Allocation Share' | t }}</h3>
                 <app-echart [option]="dOpt" height="260px"></app-echart>
               </div>

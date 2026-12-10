@@ -32,7 +32,11 @@ function initialUrl() {
   try {
     return validUrl(localStorage.getItem('evot-api-url') || nativeConfig.apiUrl);
   } catch {
-    return validUrl(nativeConfig.apiUrl);
+    try {
+      return validUrl(nativeConfig.apiUrl);
+    } catch {
+      return nativeConfig.apiUrl;
+    }
   }
 }
 export const nativeRuntime: AppRuntime = {

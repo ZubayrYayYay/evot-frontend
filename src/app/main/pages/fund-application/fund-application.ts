@@ -15,6 +15,7 @@ import {
   budgetError,
   cents,
   moneyPattern,
+  signedMoneyPattern,
 } from '../../../shared/budget-ui';
 
 @Component({
@@ -101,6 +102,12 @@ export class FundApplication {
   get amountProblem() {
     const value = this.applicationForm.controls.requested_amount.value;
     if (!value) return '';
+    if (this.auth.allowNegativeBalances()) {
+      if (!signedMoneyPattern.test(value) || cents(value) === 0) {
+        return 'Enter a non-zero amount with no more than 2 decimal places.';
+      }
+      return '';
+    }
     if (!moneyPattern.test(value) || cents(value) < 100)
       return 'Enter at least RM 1.00, with no more than 2 decimal places.';
     if (this.selectedPool && cents(value) > cents(this.selectedPool.available))
@@ -206,6 +213,12 @@ export class FundApplication {
     if (!this.auth.hasPermission('create_fund_application')) return;
     this.formError.set('');
     this.removeFile();
+    this.applicationForm.controls.requested_amount.setValidators(
+      this.auth.allowNegativeBalances()
+        ? [Validators.required, Validators.pattern(signedMoneyPattern)]
+        : [Validators.required, Validators.min(1), Validators.pattern(moneyPattern)],
+    );
+    this.applicationForm.controls.requested_amount.updateValueAndValidity();
     this.applicationForm.reset({
       sector_allocation_id: this.route.snapshot.queryParamMap.get('allocation_id') ?? '',
       title: '',

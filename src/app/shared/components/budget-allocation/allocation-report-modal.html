@@ -28,9 +28,21 @@
           }
         }
       </div>
-      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="close()" [attr.aria-label]="'Close' | t">
-        <ng-icon name="bootstrapX"></ng-icon>
-      </button>
+      <div class="flex items-center gap-2">
+        @if ((kind() === 'vot' && votData()) || (kind() === 'sector' && sectorData())) {
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            [disabled]="pdfExporting()"
+            (click)="downloadPdf()"
+          >
+            {{ (pdfExporting() ? 'Generating PDF…' : 'Download PDF') | t }}
+          </button>
+        }
+        <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="close()" [attr.aria-label]="'Close' | t">
+          <ng-icon name="bootstrapX"></ng-icon>
+        </button>
+      </div>
     </div>
 
     @if (loading()) {
@@ -40,7 +52,11 @@
     } @else if (error()) {
       <div class="alert alert-error">{{ error() }}</div>
     } @else if (kind() === 'vot' && votData(); as report) {
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div
+        class="grid grid-cols-2 gap-3"
+        [class.lg:grid-cols-4]="auth.expenditureEnabled()"
+        [class.lg:grid-cols-3]="!auth.expenditureEnabled()"
+      >
         <div class="stat bg-base-200/50 rounded-xl p-3">
           <div class="stat-title text-xs">{{ 'Total VOT Budget' | t }}</div>
           <div class="stat-value text-lg">{{ report.vot.amount | money: 'MYR' : 'RM ' }}</div>
@@ -49,10 +65,12 @@
           <div class="stat-title text-xs">{{ 'Assigned to Departments' | t }}</div>
           <div class="stat-value text-lg text-primary">{{ report.vot.allocated_to_sectors | money: 'MYR' : 'RM ' }}</div>
         </div>
-        <div class="stat bg-base-200/50 rounded-xl p-3">
-          <div class="stat-title text-xs">{{ 'Actual Paid' | t }}</div>
-          <div class="stat-value text-lg text-success">{{ report.vot.paid_amount | money: 'MYR' : 'RM ' }}</div>
-        </div>
+        @if (auth.expenditureEnabled()) {
+          <div class="stat bg-base-200/50 rounded-xl p-3">
+            <div class="stat-title text-xs">{{ 'Actual Paid' | t }}</div>
+            <div class="stat-value text-lg text-success">{{ report.vot.paid_amount | money: 'MYR' : 'RM ' }}</div>
+          </div>
+        }
         <div class="stat bg-base-200/50 rounded-xl p-3">
           <div class="stat-title text-xs">{{ 'Unassigned Balance' | t }}</div>
           <div class="stat-value text-lg">{{ report.vot.remaining_for_sectors | money: 'MYR' : 'RM ' }}</div>
@@ -62,12 +80,15 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         @if (departmentsChartOption(); as deptOpt) {
-          <div class="rounded-xl border border-base-200 p-3">
+          <div
+            class="rounded-xl border border-base-200 p-3"
+            [class.lg:col-span-2]="!(auth.expenditureEnabled() && monthlyChartOption())"
+          >
             <h4 class="font-semibold text-sm mb-2">{{ 'Department Breakdown' | t }}</h4>
             <app-echart [option]="deptOpt" height="220px"></app-echart>
           </div>
         }
-        @if (monthlyChartOption(); as mOpt) {
+        @if (auth.expenditureEnabled() && monthlyChartOption(); as mOpt) {
           <div class="rounded-xl border border-base-200 p-3" [class.lg:col-span-2]="!departmentsChartOption()">
             <h4 class="font-semibold text-sm mb-2">{{ 'Monthly Expenditure' | t }}</h4>
             <app-echart [option]="mOpt" height="220px"></app-echart>
@@ -82,9 +103,11 @@
         <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'applications'" (click)="tab.set('applications')">
           {{ 'Applications' | t }} ({{ report.applications.length }})
         </button>
-        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'expenditures'" (click)="tab.set('expenditures')">
-          {{ 'Expenditures' | t }} ({{ report.expenditures.length }})
-        </button>
+        @if (auth.expenditureEnabled()) {
+          <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'expenditures'" (click)="tab.set('expenditures')">
+            {{ 'Expenditures' | t }} ({{ report.expenditures.length }})
+          </button>
+        }
         <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'transfers'" (click)="tab.set('transfers')">
           {{ 'Transfers' | t }} ({{ report.transfers.length }})
         </button>
@@ -212,7 +235,11 @@
         </div>
       }
     } @else if (kind() === 'sector' && sectorData(); as report) {
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div
+        class="grid grid-cols-2 gap-3"
+        [class.lg:grid-cols-4]="auth.expenditureEnabled()"
+        [class.lg:grid-cols-3]="!auth.expenditureEnabled()"
+      >
         <div class="stat bg-base-200/50 rounded-xl p-3">
           <div class="stat-title text-xs">{{ 'Allocated Budget' | t }}</div>
           <div class="stat-value text-lg">{{ report.allocation.amount | money: 'MYR' : 'RM ' }}</div>
@@ -221,10 +248,12 @@
           <div class="stat-title text-xs">{{ 'Approved Commitments' | t }}</div>
           <div class="stat-value text-lg text-warning">{{ report.allocation.spent_amount | money: 'MYR' : 'RM ' }}</div>
         </div>
-        <div class="stat bg-base-200/50 rounded-xl p-3">
-          <div class="stat-title text-xs">{{ 'Actual Paid' | t }}</div>
-          <div class="stat-value text-lg text-success">{{ report.allocation.paid_amount | money: 'MYR' : 'RM ' }}</div>
-        </div>
+        @if (auth.expenditureEnabled()) {
+          <div class="stat bg-base-200/50 rounded-xl p-3">
+            <div class="stat-title text-xs">{{ 'Actual Paid' | t }}</div>
+            <div class="stat-value text-lg text-success">{{ report.allocation.paid_amount | money: 'MYR' : 'RM ' }}</div>
+          </div>
+        }
         <div class="stat bg-base-200/50 rounded-xl p-3">
           <div class="stat-title text-xs">{{ 'Available Balance' | t }}</div>
           <div class="stat-value text-lg">{{ report.allocation.remaining_amount | money: 'MYR' : 'RM ' }}</div>
@@ -232,7 +261,7 @@
         </div>
       </div>
 
-      @if (monthlyChartOption(); as mOpt) {
+      @if (auth.expenditureEnabled() && monthlyChartOption(); as mOpt) {
         <div class="rounded-xl border border-base-200 p-3">
           <h4 class="font-semibold text-sm mb-2">{{ 'Monthly Expenditure' | t }}</h4>
           <app-echart [option]="mOpt" height="220px"></app-echart>
@@ -243,9 +272,11 @@
         <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'applications'" (click)="tab.set('applications')">
           {{ 'Applications' | t }} ({{ report.applications.length }})
         </button>
-        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'expenditures'" (click)="tab.set('expenditures')">
-          {{ 'Expenditures' | t }} ({{ report.expenditures.length }})
-        </button>
+        @if (auth.expenditureEnabled()) {
+          <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'expenditures'" (click)="tab.set('expenditures')">
+            {{ 'Expenditures' | t }} ({{ report.expenditures.length }})
+          </button>
+        }
         <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'transfers'" (click)="tab.set('transfers')">
           {{ 'Transfers' | t }} ({{ report.transfers.length }})
         </button>

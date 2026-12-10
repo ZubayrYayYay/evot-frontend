@@ -37,6 +37,7 @@ import {
   budgetError,
   cents,
   moneyPattern,
+  signedMoneyPattern,
 } from '../../budget-ui';
 
 @Component({
@@ -148,6 +149,12 @@ export class BudgetAllocation implements OnInit {
   get amountProblem() {
     const value = this.form.controls.amount.value;
     if (!value) return '';
+    if (this.auth.allowNegativeBalances()) {
+      if (!signedMoneyPattern.test(value) || (!this.editing() && cents(value) === 0)) {
+        return 'Enter a non-zero amount with no more than 2 decimal places.';
+      }
+      return '';
+    }
     if (!moneyPattern.test(value)) return 'Enter an amount with no more than 2 decimal places.';
     if (cents(value) < cents(this.minimum)) return 'The amount is below the minimum shown below.';
     if (this.selectedParent && cents(value) > cents(this.maximum))
@@ -307,6 +314,12 @@ export class BudgetAllocation implements OnInit {
     this.editing.set(row);
     this.formError.set('');
     this.form.enable();
+    this.form.controls.amount.setValidators(
+      this.auth.allowNegativeBalances()
+        ? [Validators.required, Validators.pattern(signedMoneyPattern)]
+        : [Validators.required, Validators.min(1), Validators.pattern(moneyPattern)],
+    );
+    this.form.controls.amount.updateValueAndValidity();
     this.form.reset({
       parent_id: row ? String(row.parentId) : this.filter(),
       sector_id: row?.sectorId ? String(row.sectorId) : '',

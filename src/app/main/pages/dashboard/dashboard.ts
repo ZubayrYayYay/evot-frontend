@@ -5,6 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { DashboardData, DashboardService } from '../../../shared/services/dashboard.service';
+import { AuthService } from '../../../shared/services/auth.service';
+import { OfficialPdfService } from '../../../shared/services/official-pdf.service';
 import { ThemeService } from '../../../shared/services/theme.service';
 import {
   EchartComponent,
@@ -27,7 +29,10 @@ export class Dashboard implements OnInit {
   private service = inject(DashboardService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
+  readonly auth = inject(AuthService);
+  private pdf = inject(OfficialPdfService);
   private theme = inject(ThemeService);
+  readonly pdfExporting = signal(false);
   private i18n = inject(I18n);
   private refresh = new Subject<void>();
   readonly year = signal(new Date().getFullYear());
@@ -39,16 +44,30 @@ export class Dashboard implements OnInit {
     const overview = this.data();
     if (!overview) return null;
     const p = echartPalette(this.theme.dark());
+    const showExpenditure = this.auth.expenditureEnabled();
     const unallocated = Math.max(0, Number(overview.summary.unallocated ?? 0));
     const allocated = Math.max(0, Number(overview.summary.allocated ?? 0));
     const committed = Math.max(0, Number(overview.summary.committed ?? 0));
-    const paid = Math.max(0, Number(overview.summary.paid ?? 0));
+    const paid = showExpenditure ? Math.max(0, Number(overview.summary.paid ?? 0)) : 0;
     const unpaidCommitment = Math.max(0, committed - paid);
     const freeAllocated = Math.max(0, allocated - committed);
 
     if (unallocated + freeAllocated + unpaidCommitment + paid <= 0) {
       return null;
     }
+
+    const pieData = showExpenditure
+      ? [
+          { name: this.i18n.t('Actual Paid'), value: Number(paid.toFixed(2)), itemStyle: { color: p.success } },
+          { name: this.i18n.t('Unpaid Commitments'), value: Number(unpaidCommitment.toFixed(2)), itemStyle: { color: p.warning } },
+          { name: this.i18n.t('Available Allocated'), value: Number(freeAllocated.toFixed(2)), itemStyle: { color: p.secondary } },
+          { name: this.i18n.t('Unallocated Pool'), value: Number(unallocated.toFixed(2)), itemStyle: { color: p.neutral } },
+        ]
+      : [
+          { name: this.i18n.t('Committed'), value: Number(committed.toFixed(2)), itemStyle: { color: p.warning } },
+          { name: this.i18n.t('Available Allocated'), value: Number(freeAllocated.toFixed(2)), itemStyle: { color: p.secondary } },
+          { name: this.i18n.t('Unallocated Pool'), value: Number(unallocated.toFixed(2)), itemStyle: { color: p.neutral } },
+        ];
 
     return {
       tooltip: {
@@ -69,12 +88,7 @@ export class Dashboard implements OnInit {
           center: ['50%', '44%'],
           label: { show: false },
           itemStyle: { borderRadius: 6, borderWidth: 2, borderColor: 'transparent' },
-          data: [
-            { name: this.i18n.t('Actual Paid'), value: Number(paid.toFixed(2)), itemStyle: { color: p.success } },
-            { name: this.i18n.t('Unpaid Commitments'), value: Number(unpaidCommitment.toFixed(2)), itemStyle: { color: p.warning } },
-            { name: this.i18n.t('Available Allocated'), value: Number(freeAllocated.toFixed(2)), itemStyle: { color: p.secondary } },
-            { name: this.i18n.t('Unallocated Pool'), value: Number(unallocated.toFixed(2)), itemStyle: { color: p.neutral } },
-          ].filter((d) => d.value > 0),
+          data: pieData.filter((d) => d.value > 0),
         },
       ],
     };
@@ -166,12 +180,16 @@ export class Dashboard implements OnInit {
           itemStyle: { color: p.warning, borderRadius: [0, 3, 3, 0] },
           data: ordered.map((d) => Number(d.committed)),
         },
-        {
-          name: this.i18n.t('Paid'),
-          type: 'bar',
-          itemStyle: { color: p.success, borderRadius: [0, 3, 3, 0] },
-          data: ordered.map((d) => Number(d.paid)),
-        },
+        ...(this.auth.expenditureEnabled()
+          ? [
+              {
+                name: this.i18n.t('Paid'),
+                type: 'bar' as const,
+                itemStyle: { color: p.success, borderRadius: [0, 3, 3, 0] },
+                data: ordered.map((d) => Number(d.paid)),
+              },
+            ]
+          : []),
       ],
     };
   });
@@ -218,12 +236,16 @@ export class Dashboard implements OnInit {
           itemStyle: { color: p.secondary, borderRadius: [3, 3, 0, 0] },
           data: vots.map((v) => Number(v.assigned)),
         },
-        {
-          name: this.i18n.t('Paid'),
-          type: 'bar',
-          itemStyle: { color: p.success, borderRadius: [3, 3, 0, 0] },
-          data: vots.map((v) => Number(v.paid)),
-        },
+        ...(this.auth.expenditureEnabled()
+          ? [
+              {
+                name: this.i18n.t('Paid'),
+                type: 'bar' as const,
+                itemStyle: { color: p.success, borderRadius: [3, 3, 0, 0] },
+                data: vots.map((v) => Number(v.paid)),
+              },
+            ]
+          : []),
       ],
     };
   });
@@ -281,5 +303,16 @@ export class Dashboard implements OnInit {
     return Number(total) > 0
       ? Math.max(0, Math.min(100, (Number(allocated) / Number(total)) * 100))
       : 0;
+  }
+
+  async downloadPdf() {
+    const overview = this.data();
+    if (!overview || this.pdfExporting()) return;
+    this.pdfExporting.set(true);
+    try {
+      await this.pdf.downloadDashboardSummary(overview, this.auth.user()?.name);
+    } finally {
+      this.pdfExporting.set(false);
+    }
   }
 }

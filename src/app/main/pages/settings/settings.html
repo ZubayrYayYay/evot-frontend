@@ -120,4 +120,51 @@
       <p class="mt-4" role="status">{{ 'Loading preferences…' | t }}</p>
     }
   </section>
+
+  @if (auth.isSuperAdmin()) {
+    <section class="settings-panel">
+      <h2 class="text-xl font-bold">{{ 'Financial controls' | t }}</h2>
+      <p class="opacity-70 mt-2">
+        {{ 'Super Admin settings that control system-wide budget and ledger rules.' | t }}
+      </p>
+      <div class="preference-row">
+        <div>
+          <h3 class="font-semibold">{{ 'Allow negative balances and adjustments' | t }}</h3>
+          <p class="text-sm opacity-70">
+            {{
+              'When enabled, authorized users can record negative adjustment entries and approve or disburse amounts above remaining pool balances.'
+                | t
+            }}
+          </p>
+        </div>
+        <input
+          class="toggle toggle-primary"
+          type="checkbox"
+          [attr.aria-label]="'Allow negative balances and adjustments' | t"
+          [checked]="auth.allowNegativeBalances()"
+          [disabled]="financialBusy()"
+          (change)="toggleNegativeBalances($any($event.target).checked)"
+        />
+      </div>
+      <div class="preference-row">
+        <div>
+          <h3 class="font-semibold">{{ 'Enable expenditure module' | t }}</h3>
+          <p class="text-sm opacity-70">
+            {{
+              'When disabled, the Expenditure menu, payment recording, and disbursement summaries are hidden across all accounts.'
+                | t
+            }}
+          </p>
+        </div>
+        <input
+          class="toggle toggle-primary"
+          type="checkbox"
+          [attr.aria-label]="'Enable expenditure module' | t"
+          [checked]="auth.expenditureEnabled()"
+          [disabled]="financialBusy()"
+          (change)="toggleFinancialSetting('enable_expenditure', $any($event.target).checked)"
+        />
+      </div>
+    </section>
+  }
 </div>

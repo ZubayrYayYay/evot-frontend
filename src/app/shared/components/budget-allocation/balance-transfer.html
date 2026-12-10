@@ -34,7 +34,7 @@
             </label>
             @if (form.controls.amount.value) {
               @if (validAmount && form.controls.amount.valid) {
-                <p class="muted">{{ 'Available after transfer' | t }} {{ remaining | money: 'MYR' : 'RM ' }}</p>
+                <p class="muted" [class.text-error]="remaining < 0">{{ 'Available after transfer' | t }} {{ remaining | money: 'MYR' : 'RM ' }}</p>
               } @else {
                 <p class="text-error">{{ 'Enter an amount within the available balance, with up to two decimal places.' | t }}</p>
               }

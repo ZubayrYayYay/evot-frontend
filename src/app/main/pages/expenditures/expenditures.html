@@ -14,6 +14,14 @@
         {{ 'View reports' | t }}
       </a>
       <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="pdfExporting() || !applications().length"
+        (click)="downloadSummaryPdf()"
+      >
+        {{ (pdfExporting() ? 'Generating PDF…' : 'Download PDF') | t }}
+      </button>
+      <button
         class="btn btn-primary"
         *appCan="'create_expenditure'"
         [disabled]="optionsLoading()"
@@ -931,6 +939,16 @@
     }
 
     <div class="modal-action">
+      @if (detailData()) {
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [disabled]="pdfExporting()"
+          (click)="downloadDetailPdf()"
+        >
+          {{ (pdfExporting() ? 'Generating PDF…' : 'Download official PDF') | t }}
+        </button>
+      }
       <button type="button" class="btn btn-sm" (click)="closeDetailModal()">{{ 'Close' | t }}</button>
     </div>
   </div>

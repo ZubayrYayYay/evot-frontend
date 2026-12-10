@@ -11,6 +11,8 @@ import {
 } from '@ng-icons/bootstrap-icons';
 import { I18N_IMPORTS, I18n } from '../../i18n/i18n';
 import { ThemeService } from '../../services/theme.service';
+import { AuthService } from '../../services/auth.service';
+import { OfficialPdfService } from '../../services/official-pdf.service';
 import { VotAllocationService } from '../../services/vot-allocation.service';
 import { SectorAllocationService } from '../../services/sector-allocation.service';
 import { EchartComponent, EchartOption, echartPalette } from '../echart/echart';
@@ -178,7 +180,11 @@ export class AllocationReportModalComponent {
   private readonly votService = inject(VotAllocationService);
   private readonly sectorService = inject(SectorAllocationService);
   private readonly theme = inject(ThemeService);
+  readonly auth = inject(AuthService);
+  private readonly pdf = inject(OfficialPdfService);
   private readonly i18n = inject(I18n);
+
+  readonly pdfExporting = signal(false);
 
   readonly isOpen = signal(false);
   readonly kind = signal<'vot' | 'sector'>('vot');
@@ -273,12 +279,16 @@ export class AllocationReportModalComponent {
           itemStyle: { color: p.warning, borderRadius: [3, 3, 0, 0] },
           data: depts.map((d) => Number(d.committed)),
         },
-        {
-          name: this.i18n.t('Paid'),
-          type: 'bar',
-          itemStyle: { color: p.success, borderRadius: [3, 3, 0, 0] },
-          data: depts.map((d) => Number(d.paid)),
-        },
+        ...(this.auth.expenditureEnabled()
+          ? [
+              {
+                name: this.i18n.t('Paid'),
+                type: 'bar' as const,
+                itemStyle: { color: p.success, borderRadius: [3, 3, 0, 0] },
+                data: depts.map((d) => Number(d.paid)),
+              },
+            ]
+          : []),
       ],
     };
   });
@@ -327,5 +337,20 @@ export class AllocationReportModalComponent {
 
   close(): void {
     this.isOpen.set(false);
+  }
+
+  async downloadPdf(): Promise<void> {
+    if (this.pdfExporting()) return;
+    this.pdfExporting.set(true);
+    try {
+      const preparedBy = this.auth.user()?.name;
+      if (this.kind() === 'vot' && this.votData()) {
+        await this.pdf.downloadVotDetailReport(this.votData()!, preparedBy);
+      } else if (this.kind() === 'sector' && this.sectorData()) {
+        await this.pdf.downloadSectorDetailReport(this.sectorData()!, preparedBy);
+      }
+    } finally {
+      this.pdfExporting.set(false);
+    }
   }
 }

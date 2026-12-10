@@ -16,12 +16,26 @@ export interface SessionUser {
   sector: { id: number; name: string } | null;
 }
 
+export interface SessionSettings {
+  allow_negative_balances?: boolean;
+  enable_expenditure?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private i18n = inject(I18n);
-  private acceptUser(user: SessionUser) {
+  readonly allowNegativeBalances = signal(false);
+  readonly expenditureEnabled = signal(true);
+
+  private acceptUser(user: SessionUser, settings?: SessionSettings) {
     this.user.set(user);
     if (user.preferred_locale) this.i18n.use(user.preferred_locale);
+    if (settings && typeof settings.allow_negative_balances === 'boolean') {
+      this.allowNegativeBalances.set(settings.allow_negative_balances);
+    }
+    if (settings && typeof settings.enable_expenditure === 'boolean') {
+      this.expenditureEnabled.set(settings.enable_expenditure);
+    }
   }
   private http = inject(HttpClient);
   readonly runtime = inject(APP_RUNTIME);
@@ -53,27 +67,39 @@ export class AuthService {
   login(credentials: { email: string; password: string }) {
     if (this.runtime.native)
       return this.http
-        .post<{ user: SessionUser; access_token: string }>('/api/auth/login', credentials)
+        .post<{ user: SessionUser; access_token: string; settings?: SessionSettings }>('/api/auth/login', credentials)
         .pipe(
-          tap(({ user, access_token }) => {
+          tap(({ user, access_token, settings }) => {
             this.runtime.token = access_token;
-            this.acceptUser(user);
+            this.acceptUser(user, settings);
           }),
         );
     return this.http.get('/sanctum/csrf-cookie').pipe(
-      switchMap(() => this.http.post<{ user: SessionUser }>('/api/auth/session', credentials)),
-      tap(({ user }) => this.acceptUser(user)),
+      switchMap(() => this.http.post<{ user: SessionUser; settings?: SessionSettings }>('/api/auth/session', credentials)),
+      tap(({ user, settings }) => this.acceptUser(user, settings)),
     );
   }
 
   refreshUser() {
     if (this.sessionRequest) return this.sessionRequest;
-    this.sessionRequest = this.http.get<{ user: SessionUser }>('/api/auth/me').pipe(
-      tap({ next: ({ user }) => this.acceptUser(user), error: () => this.user.set(null) }),
+    this.sessionRequest = this.http.get<{ user: SessionUser; settings?: SessionSettings }>('/api/auth/me').pipe(
+      tap({ next: ({ user, settings }) => this.acceptUser(user, settings), error: () => this.user.set(null) }),
       finalize(() => (this.sessionRequest = undefined)),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
     return this.sessionRequest;
+  }
+
+  isSuperAdmin(): boolean {
+    return this.user()?.role?.name === 'Super Admin';
+  }
+
+  setAllowNegativeBalances(value: boolean): void {
+    this.allowNegativeBalances.set(value);
+  }
+
+  setExpenditureEnabled(value: boolean): void {
+    this.expenditureEnabled.set(value);
   }
 
   ensureSession() {
@@ -125,6 +151,7 @@ export class AuthService {
     const parts = path.split('/').filter(Boolean);
     const edit = parts.find((p) => ['add-user', 'edit-user', 'add-role', 'edit-role'].includes(p));
     const key = edit ?? parts.at(-1) ?? '';
+    if (key === 'expenditures' && !this.expenditureEnabled()) return false;
     if (map[key]) return this.hasPermission(map[key]);
     if (key === 'allocation')
       return (

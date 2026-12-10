@@ -18,6 +18,8 @@ import {
   MasterFundRecord,
   MasterFundService,
 } from '../../../shared/services/master-fund.service';
+import { AuthService } from '../../../shared/services/auth.service';
+import { signedMoneyPattern } from '../../../shared/budget-ui';
 
 @Component({
   selector: 'app-master-fund',
@@ -27,6 +29,7 @@ import {
 })
 export class MasterFund implements OnInit {
   private fundService = inject(MasterFundService);
+  readonly auth = inject(AuthService);
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
@@ -186,11 +189,10 @@ export class MasterFund implements OnInit {
     this.fundDialog.nativeElement.showModal();
   }
   private setAmountMinimum(min: number) {
-    this.fundForm.controls.total_amount.setValidators([
-      Validators.required,
-      Validators.min(min),
-      Validators.pattern(/^\d+(\.\d{1,2})?$/),
-    ]);
+    const validators = this.auth.allowNegativeBalances()
+      ? [Validators.required, Validators.pattern(signedMoneyPattern)]
+      : [Validators.required, Validators.min(min), Validators.pattern(/^\d+(\.\d{1,2})?$/)];
+    this.fundForm.controls.total_amount.setValidators(validators);
     this.fundForm.controls.total_amount.updateValueAndValidity();
   }
   closeModal() {

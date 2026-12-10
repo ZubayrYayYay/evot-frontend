@@ -17,6 +17,7 @@ import {
 import { I18N_IMPORTS, I18n } from '../../../shared/i18n/i18n';
 import { CanDirective } from '../../../shared/directives/can.directive';
 import { AuthService } from '../../../shared/services/auth.service';
+import { OfficialPdfService } from '../../../shared/services/official-pdf.service';
 import { ThemeService } from '../../../shared/services/theme.service';
 import {
   FinancialYearItem,
@@ -54,8 +55,10 @@ import {
 export class FinancialYears implements OnInit {
   private readonly fyService = inject(FinancialYearService);
   private readonly auth = inject(AuthService);
+  private readonly pdf = inject(OfficialPdfService);
   private readonly i18n = inject(I18n);
   private readonly theme = inject(ThemeService);
+  readonly pdfExporting = signal(false);
 
   readonly years = signal<FinancialYearItem[]>([]);
   readonly summary = signal<FinancialYearSummary>({
@@ -356,5 +359,19 @@ export class FinancialYears implements OnInit {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
+  }
+
+  async downloadPdf(): Promise<void> {
+    if (!this.years().length || this.pdfExporting()) return;
+    this.pdfExporting.set(true);
+    try {
+      await this.pdf.downloadFinancialYearsSummary(
+        this.years(),
+        this.summary(),
+        this.auth.user()?.name,
+      );
+    } finally {
+      this.pdfExporting.set(false);
+    }
   }
 }

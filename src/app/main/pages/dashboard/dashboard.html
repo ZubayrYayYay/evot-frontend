@@ -2,30 +2,32 @@
   <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
       <p class="text-sm text-primary font-semibold mb-1">{{ 'eVOT · Budget overview' | t }}</p>
-      <h1 class="text-3xl font-bold">{{ 'Dashboard' | t }}</h1>
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-3xl font-bold">{{ 'Dashboard' | t }}</h1>
+        @if (data(); as overview) {
+          @if (overview.financial_year_status; as fyStatus) {
+            <a
+              *appCan="'view_financial_year'"
+              [routerLink]="financialYearsLink"
+              class="badge badge-outline badge-sm capitalize"
+              [class.badge-success]="fyStatus === 'active'"
+              [class.badge-warning]="fyStatus === 'locked'"
+              [class.badge-error]="fyStatus === 'closed'"
+            >
+              {{ fyStatus | t }}
+            </a>
+          }
+        }
+      </div>
       <p class="text-sm opacity-65 mt-2">
         {{ 'Your funding, allocations and applications in one place.' | t }}
       </p>
     </div>
-    <div class="flex items-end gap-2">
-      @if (data(); as overview) {
-        @if (overview.financial_year_status; as fyStatus) {
-          <a
-            *appCan="'view_financial_year'"
-            [routerLink]="financialYearsLink"
-            class="badge badge-outline mb-3 capitalize"
-            [class.badge-success]="fyStatus === 'active'"
-            [class.badge-warning]="fyStatus === 'locked'"
-            [class.badge-error]="fyStatus === 'closed'"
-          >
-            {{ fyStatus | t }}
-          </a>
-        }
-      }
+    <div class="flex flex-wrap items-end gap-2 sm:gap-3">
       <label class="fieldset"
         >{{ 'Financial year' | t
         }}<select
-          class="select bg-base-100"
+          class="select select-sm sm:select-md bg-base-100 min-w-28"
           [value]="year()"
           (change)="changeYear($any($event.target).value)"
         >
@@ -33,9 +35,14 @@
             <option [value]="item">{{ item }}</option>
           }
         </select></label
-      ><button class="btn btn-outline mb-1" (click)="reload()" [disabled]="loading()">
+      ><button class="btn btn-outline btn-sm sm:btn-md mb-1" (click)="reload()" [disabled]="loading()">
         {{ 'Refresh' | t }}
-      </button>
+      </button
+      >@if (data()) {
+        <button class="btn btn-primary btn-sm sm:btn-md mb-1" (click)="downloadPdf()" [disabled]="pdfExporting()">
+          {{ (pdfExporting() ? 'Generating PDF…' : 'Download PDF') | t }}
+        </button>
+      }
     </div>
   </header>
   @if (loading()) {
@@ -54,7 +61,11 @@
       ><button class="btn btn-sm" (click)="reload()">{{ 'Try again' | t }}</button>
     </div>
   } @else if (data(); as overview) {
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div
+      class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+      [class.lg:grid-cols-5]="auth.expenditureEnabled()"
+      [class.lg:grid-cols-4]="!auth.expenditureEnabled()"
+    >
       <article class="overview-stat">
         <p>{{ 'Total budget' | t }}</p>
         <strong>{{ overview.summary.total_budget | money: 'MYR' : 'RM ' }}</strong
@@ -77,11 +88,13 @@
         <strong>{{ overview.summary.committed | money: 'MYR' : 'RM ' }}</strong
         ><span>{{ 'Approved requests; not recorded payments' | t }}</span>
       </article>
-      <article class="overview-stat">
-        <p>{{ 'Actual paid' | t }}</p>
-        <strong class="text-success">{{ (overview.summary.paid ?? '0.00') | money: 'MYR' : 'RM ' }}</strong
-        ><span>{{ 'Disbursed expenditure vouchers' | t }}</span>
-      </article>
+      @if (auth.expenditureEnabled()) {
+        <article class="overview-stat">
+          <p>{{ 'Actual paid' | t }}</p>
+          <strong class="text-success">{{ (overview.summary.paid ?? '0.00') | money: 'MYR' : 'RM ' }}</strong
+          ><span>{{ 'Disbursed expenditure vouchers' | t }}</span>
+        </article>
+      }
     </div>
     @if (overview.summary.fund_count === 0) {
       <section class="rounded-2xl border border-base-300 bg-base-100 p-8 text-center">
@@ -96,10 +109,13 @@
         }}</a>
       </section>
     }
-    @if (budgetMixOption() || monthlyTrendOption()) {
+    @if (budgetMixOption() || (auth.expenditureEnabled() && monthlyTrendOption())) {
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
         @if (budgetMixOption(); as mixOpt) {
-          <section class="panel">
+          <section
+            class="panel"
+            [class.xl:col-span-2]="!(auth.expenditureEnabled() && monthlyTrendOption())"
+          >
             <h2 class="text-lg font-semibold">{{ 'Budget execution overview' | t }}</h2>
             <p class="text-sm opacity-60 mt-1 mb-3">
               {{ 'Share of funds across paid, unpaid commitments, available, and unallocated.' | t }}
@@ -107,7 +123,7 @@
             <app-echart [option]="mixOpt" height="270px"></app-echart>
           </section>
         }
-        @if (monthlyTrendOption(); as trendOpt) {
+        @if (auth.expenditureEnabled() && monthlyTrendOption(); as trendOpt) {
           <section class="panel">
             <h2 class="text-lg font-semibold">{{ 'Monthly expenditure trend' | t }}</h2>
             <p class="text-sm opacity-60 mt-1 mb-3">

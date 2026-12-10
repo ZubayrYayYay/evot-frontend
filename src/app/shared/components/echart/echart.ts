@@ -125,6 +125,21 @@ export class EchartComponent {
       }
 
       const palette = echartPalette(isDark);
+      const rawTooltip = opt['tooltip'];
+      const normalizeTooltip = (tip: any) =>
+        tip && typeof tip === 'object'
+          ? {
+              confine: true,
+              ...tip,
+              extraCssText: [
+                'max-width: min(260px, 82vw); white-space: normal; word-break: break-word;',
+                tip.extraCssText ?? '',
+              ]
+                .filter(Boolean)
+                .join(' '),
+            }
+          : tip;
+
       const merged: EChartsCoreOption = {
         backgroundColor: 'transparent',
         textStyle: {
@@ -132,6 +147,13 @@ export class EchartComponent {
           fontFamily: 'inherit',
         },
         ...opt,
+        ...(rawTooltip !== undefined
+          ? {
+              tooltip: Array.isArray(rawTooltip)
+                ? rawTooltip.map(normalizeTooltip)
+                : normalizeTooltip(rawTooltip),
+            }
+          : {}),
       };
       this.chart.setOption(merged, { notMerge: true });
     } catch {
