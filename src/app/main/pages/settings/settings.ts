@@ -4,6 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { ThemeService } from '../../../shared/services/theme.service';
+import { AuthService } from '../../../shared/services/auth.service';
 import { APP_RUNTIME } from '../../../shared/services/runtime';
 interface Preferences {
   email: boolean;
@@ -39,8 +40,10 @@ export class Settings {
     });
   }
   readonly theme = inject(ThemeService);
+  readonly auth = inject(AuthService);
   readonly runtime = inject(APP_RUNTIME);
   private http = inject(HttpClient);
+  readonly financialBusy = signal(false);
   readonly modes = [
     { value: 'light', title: 'Light', detail: 'Bright surfaces and clear contrast.' },
     { value: 'dark', title: 'Dark', detail: 'Softer brightness for darker rooms.' },
@@ -63,6 +66,69 @@ export class Settings {
       next: (p) => this.preferences.set(p),
       error: () => this.error.set('Could not load notification settings. Please try again.'),
     });
+    if (this.auth.isSuperAdmin()) {
+      this.http
+        .get<{ allow_negative_balances: boolean; enable_expenditure?: boolean }>(
+          '/api/settings/financial',
+        )
+        .subscribe({
+          next: (res) => {
+            this.auth.setAllowNegativeBalances(!!res.allow_negative_balances);
+            if (typeof res.enable_expenditure === 'boolean') {
+              this.auth.setExpenditureEnabled(res.enable_expenditure);
+            }
+          },
+          error: () => {},
+        });
+    }
+  }
+
+  toggleFinancialSetting(
+    key: 'allow_negative_balances' | 'enable_expenditure',
+    value: boolean,
+  ) {
+    if (this.financialBusy() || !this.auth.isSuperAdmin()) return;
+    this.financialBusy.set(true);
+    this.error.set('');
+    this.message.set('');
+    this.http
+      .put<{
+        message: string;
+        allow_negative_balances: boolean;
+        enable_expenditure: boolean;
+      }>('/api/settings/financial', { [key]: value })
+      .subscribe({
+        next: (res) => {
+          this.auth.setAllowNegativeBalances(!!res.allow_negative_balances);
+          if (typeof res.enable_expenditure === 'boolean') {
+            this.auth.setExpenditureEnabled(res.enable_expenditure);
+          }
+          this.financialBusy.set(false);
+          if (key === 'allow_negative_balances') {
+            this.message.set(
+              res.allow_negative_balances
+                ? 'Negative balances and adjustment entries enabled.'
+                : 'Negative balances and adjustment entries disabled.',
+            );
+          } else {
+            this.message.set(
+              res.enable_expenditure
+                ? 'Expenditure module enabled.'
+                : 'Expenditure module disabled.',
+            );
+          }
+        },
+        error: (e) => {
+          this.financialBusy.set(false);
+          this.error.set(
+            e?.error?.message || 'Could not update financial system settings. Try again.',
+          );
+        },
+      });
+  }
+
+  toggleNegativeBalances(value: boolean) {
+    this.toggleFinancialSetting('allow_negative_balances', value);
   }
   async save(kind: 'email' | 'push', value: boolean) {
     if (this.busy()) return;

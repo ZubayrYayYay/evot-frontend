@@ -178,7 +178,7 @@
                     [attr.aria-label]="'{0} for {1}' | t: [usedLabel | t, row.name]"
                   ></progress>
                 </td>
-                <td class="money font-semibold">{{ row.remaining | money: 'MYR' : 'RM ' }}</td>
+                <td class="money font-semibold" [class.text-error]="row.remaining < 0">{{ row.remaining | money: 'MYR' : 'RM ' }}</td>
                 <td>
                   <div class="actions">
                     <button
@@ -190,7 +190,7 @@
                     </button>
                     <button class="btn btn-sm btn-outline"
                       *appCan="'transfer_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
-                      [disabled]="row.remaining <= 0"
+                      [disabled]="!auth.allowNegativeBalances() && row.remaining <= 0"
                       (click)="transfer.open(row, isVot)">
                       {{ 'Transfer balance' | t }}
                     </button>
@@ -279,7 +279,7 @@
               </button>
               <button class="btn btn-sm btn-outline"
                 *appCan="'transfer_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
-                [disabled]="row.remaining <= 0"
+                [disabled]="!auth.allowNegativeBalances() && row.remaining <= 0"
                 (click)="transfer.open(row, isVot)">
                 {{ 'Transfer balance' | t }}
               </button>

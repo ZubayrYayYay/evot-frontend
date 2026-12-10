@@ -16,6 +16,7 @@ export function budgetError(error: any, fallback: string): string {
     : error.error?.error || error.error?.message || fallback;
 }
 export const moneyPattern = /^\d+(\.\d{1,2})?$/;
+export const signedMoneyPattern = /^-?\d+(\.\d{1,2})?$/;
 export const cents = (value: unknown) => Math.round(Number(value || 0) * 100);
 
 export interface BudgetParent {

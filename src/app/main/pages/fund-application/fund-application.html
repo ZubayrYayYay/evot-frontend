@@ -14,8 +14,10 @@
     <div class="flow">
       <strong>{{ '1. Choose a budget' | t }}</strong
       ><span aria-hidden="true">→</span><span>{{ '2. Explain the request' | t }}</span
-      ><span aria-hidden="true">→</span><span>{{ '3. Submit for review' | t }}</span
-      ><span aria-hidden="true">→</span><span>{{ '4. Manage expenditure' | t }}</span>
+      ><span aria-hidden="true">→</span><span>{{ '3. Submit for review' | t }}</span>
+      @if (auth.expenditureEnabled()) {
+        <span aria-hidden="true">→</span><span>{{ '4. Manage expenditure' | t }}</span>
+      }
     </div>
     <p class="muted mt-3">
       {{
@@ -25,9 +27,11 @@
       <a class="link" *appCan="'view_sector_allocation'" [routerLink]="allocationLink">{{
         'View department allocations' | t
       }}</a>
-      <a class="link ml-3" *appCan="'view_expenditure'" [routerLink]="expenditureLink">{{
-        'Manage expenditure' | t
-      }}</a>
+      @if (auth.expenditureEnabled()) {
+        <a class="link ml-3" *appCan="'view_expenditure'" [routerLink]="expenditureLink">{{
+          'Manage expenditure' | t
+        }}</a>
+      }
     </p>
   </section>
   @if (success()) {
@@ -126,7 +130,7 @@
                 </td>
                 <td class="money font-semibold">
                   {{ app.requested_amount | money: 'MYR' : 'RM ' }}
-                  @if (app.status === 'approved' && +($any(app.paid_amount) || 0) > 0) {
+                  @if (auth.expenditureEnabled() && app.status === 'approved' && +($any(app.paid_amount) || 0) > 0) {
                     <p class="muted mt-1">
                       {{ 'Paid: {0}' | t: [app.paid_amount | money: 'MYR' : 'RM '] }}
                     </p>
@@ -146,7 +150,7 @@
                     >
                       {{ (canReview && app.status === 'pending' ? 'Review' : 'View details') | t }}
                     </button>
-                    @if (app.status === 'approved') {
+                    @if (auth.expenditureEnabled() && app.status === 'approved') {
                       <a
                         class="btn btn-sm btn-primary"
                         *appCan="'view_expenditure'"
@@ -194,7 +198,7 @@
                   (canReview && app.status === 'pending' ? 'Review application' : 'View details') | t
                 }}
               </button>
-              @if (app.status === 'approved') {
+              @if (auth.expenditureEnabled() && app.status === 'approved') {
                 <a
                   class="btn btn-primary btn-sm"
                   *appCan="'view_expenditure'"
@@ -425,7 +429,7 @@
         <h3 class="font-semibold mt-4">{{ 'Reviewer remarks' | t }}</h3>
         <p class="detail-text mt-2">{{ app.reviewer_remarks }}</p>
       }
-      @if (app.status === 'approved') {
+      @if (auth.expenditureEnabled() && app.status === 'approved') {
         <div class="mt-4">
           <a
             class="btn btn-primary btn-sm"

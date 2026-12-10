@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AllocationRow, budgetError, cents, moneyPattern } from '../../budget-ui';
 import { I18N_IMPORTS } from '../../i18n/i18n';
+import { AuthService } from '../../services/auth.service';
 
 interface Destination {
   id: number;
@@ -25,6 +26,7 @@ interface TransferOptions {
 export class BalanceTransfer {
   private http = inject(HttpClient);
   private fb = inject(FormBuilder);
+  readonly auth = inject(AuthService);
   private endpoint = '';
   private requestId = '';
   @ViewChild('dialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
@@ -50,7 +52,7 @@ export class BalanceTransfer {
 
   get validAmount() {
     const amount = cents(this.form.controls.amount.value);
-    return amount > 0 && amount <= cents(this.options()?.available);
+    return amount > 0 && (this.auth.allowNegativeBalances() || amount <= cents(this.options()?.available));
   }
 
   get remaining() {

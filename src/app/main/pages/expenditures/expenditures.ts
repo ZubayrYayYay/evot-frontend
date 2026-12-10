@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../shared/services/auth.service';
+import { OfficialPdfService } from '../../../shared/services/official-pdf.service';
 import { ThemeService } from '../../../shared/services/theme.service';
 import {
   EchartComponent,
@@ -20,7 +21,7 @@ import {
   ExpenditureRecord,
   ExpenditureService,
 } from '../../../shared/services/expenditure.service';
-import { allBudgetOptions, budgetError, cents, moneyPattern } from '../../../shared/budget-ui';
+import { allBudgetOptions, budgetError, cents, moneyPattern, signedMoneyPattern } from '../../../shared/budget-ui';
 
 @Component({
   selector: 'app-expenditures',
@@ -31,7 +32,9 @@ import { allBudgetOptions, budgetError, cents, moneyPattern } from '../../../sha
 export class Expenditures {
   private service = inject(ExpenditureService);
   readonly auth = inject(AuthService);
+  private pdf = inject(OfficialPdfService);
   private theme = inject(ThemeService);
+  readonly pdfExporting = signal(false);
   private i18n = inject(I18n);
   private fb = inject(FormBuilder);
   private router = inject(Router);
@@ -172,6 +175,12 @@ export class Expenditures {
   get amountProblem(): string {
     const value = this.expenditureForm.controls.amount.value;
     if (!value) return '';
+    if (this.auth.allowNegativeBalances()) {
+      if (!signedMoneyPattern.test(value) || cents(value) === 0) {
+        return 'Enter a non-zero amount with no more than 2 decimal places.';
+      }
+      return '';
+    }
     if (!moneyPattern.test(value) || cents(value) < 1) {
       return 'Enter at least RM 0.01, with no more than 2 decimal places.';
     }
@@ -450,6 +459,12 @@ export class Expenditures {
       amount: app && Number(app.remaining_amount) > 0 ? String(app.remaining_amount) : '',
       notes: '',
     });
+    this.expenditureForm.controls.amount.setValidators(
+      this.auth.allowNegativeBalances()
+        ? [Validators.required, Validators.pattern(signedMoneyPattern)]
+        : [Validators.required, Validators.min(0.01), Validators.pattern(moneyPattern)],
+    );
+    this.expenditureForm.controls.amount.updateValueAndValidity();
     this.expenditureForm.controls.fund_application_id.enable();
     if (!this.selectableApplications().length) {
       this.reloadOptions$.next();
@@ -478,6 +493,12 @@ export class Expenditures {
       amount: String(amount),
       notes: entry.notes ?? '',
     });
+    this.expenditureForm.controls.amount.setValidators(
+      this.auth.allowNegativeBalances()
+        ? [Validators.required, Validators.pattern(signedMoneyPattern)]
+        : [Validators.required, Validators.min(0.01), Validators.pattern(moneyPattern)],
+    );
+    this.expenditureForm.controls.amount.updateValueAndValidity();
     this.expenditureForm.controls.fund_application_id.disable();
     this.editorDialog.nativeElement.showModal?.();
   }
@@ -487,6 +508,12 @@ export class Expenditures {
       event?.preventDefault();
       return;
     }
+    this.expenditureForm.controls.amount.setValidators(
+      this.auth.allowNegativeBalances()
+        ? [Validators.required, Validators.pattern(signedMoneyPattern)]
+        : [Validators.required, Validators.min(0.01), Validators.pattern(moneyPattern)],
+    );
+    this.expenditureForm.controls.amount.updateValueAndValidity();
     this.expenditureForm.controls.fund_application_id.enable();
     this.editorDialog.nativeElement.close?.();
   }
@@ -538,7 +565,13 @@ export class Expenditures {
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.saving.set(false);
-        this.expenditureForm.controls.fund_application_id.enable();
+        this.expenditureForm.controls.amount.setValidators(
+      this.auth.allowNegativeBalances()
+        ? [Validators.required, Validators.pattern(signedMoneyPattern)]
+        : [Validators.required, Validators.min(0.01), Validators.pattern(moneyPattern)],
+    );
+    this.expenditureForm.controls.amount.updateValueAndValidity();
+    this.expenditureForm.controls.fund_application_id.enable();
         this.editorDialog.nativeElement.close?.();
         this.successParams.set([res.entry?.reference ?? '']);
         this.success.set(
@@ -735,9 +768,35 @@ export class Expenditures {
     this.detailOpen.set(false);
   }
 
+  async downloadSummaryPdf(): Promise<void> {
+    if (this.pdfExporting() || !this.applications().length) return;
+    this.pdfExporting.set(true);
+    try {
+      await this.pdf.downloadExpenditureSummary(
+        this.year(),
+        this.summary(),
+        this.applications(),
+        this.auth.user()?.name,
+      );
+    } finally {
+      this.pdfExporting.set(false);
+    }
+  }
+
+  async downloadDetailPdf(): Promise<void> {
+    const detail = this.detailData();
+    if (this.pdfExporting() || !detail) return;
+    this.pdfExporting.set(true);
+    try {
+      await this.pdf.downloadExpenditureDetail(detail, this.auth.user()?.name);
+    } finally {
+      this.pdfExporting.set(false);
+    }
+  }
+
   get payableApplications(): ApplicationExpenditureSummary[] {
     return this.selectableApplications().filter(
-      (a) => Number(a.remaining_amount) > 0 && this.isFundActive(a),
+      (a) => (this.auth.allowNegativeBalances() || Number(a.remaining_amount) > 0) && this.isFundActive(a),
     );
   }
 

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Main 270-degree navy budget disc matching logo-evot-mobile -->
+  <path
+    d="M 29 11 A 21 21 0 1 0 50 32 L 32 32 A 3 3 0 0 1 29 29 Z"
+    fill="#00215E"
+  />
+  <!-- Popped top-right gold quarter wedge -->
+  <path
+    d="M 35 6 A 21 21 0 0 1 56 27 L 35 27 Z"
+    fill="#FFC107"
+  />
+</svg>

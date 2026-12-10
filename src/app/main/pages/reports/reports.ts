@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { budgetError } from '../../../shared/budget-ui';
 import { I18N_IMPORTS, I18n } from '../../../shared/i18n/i18n';
 import { AuthService } from '../../../shared/services/auth.service';
+import { OfficialPdfService } from '../../../shared/services/official-pdf.service';
 import { ReportDownload } from '../../../shared/services/report-download.service';
 import { ThemeService } from '../../../shared/services/theme.service';
 import { AllocationReportModalComponent } from '../../../shared/components/budget-allocation/allocation-report-modal';
@@ -87,6 +88,7 @@ export class Reports {
   readonly auth = inject(AuthService);
   private http = inject(HttpClient);
   private download = inject(ReportDownload);
+  private pdf = inject(OfficialPdfService);
   private theme = inject(ThemeService);
   private i18n = inject(I18n);
   private reportParams = new HttpParams();
@@ -152,12 +154,16 @@ export class Reports {
           itemStyle: { color: p.warning, borderRadius: [3, 3, 0, 0] },
           data: vots.map((v) => Number(v.reserved)),
         },
-        {
-          name: this.i18n.t('Actual paid'),
-          type: 'bar',
-          itemStyle: { color: p.success, borderRadius: [3, 3, 0, 0] },
-          data: vots.map((v) => Number(v.paid ?? 0)),
-        },
+        ...(this.auth.expenditureEnabled()
+          ? [
+              {
+                name: this.i18n.t('Actual paid'),
+                type: 'bar' as const,
+                itemStyle: { color: p.success, borderRadius: [3, 3, 0, 0] },
+                data: vots.map((v) => Number(v.paid ?? 0)),
+              },
+            ]
+          : []),
       ],
     };
   });
@@ -310,6 +316,20 @@ export class Reports {
         } catch {}
       }
       this.exportError.set(message);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  async downloadPdf() {
+    const report = this.data();
+    if (!report || this.exporting() || this.loading()) return;
+    this.exporting.set(true);
+    this.exportError.set('');
+    try {
+      await this.pdf.downloadAllocationReport(report, this.auth.user()?.name);
+    } catch {
+      this.exportError.set('Could not download the report. Please retry.');
     } finally {
       this.exporting.set(false);
     }

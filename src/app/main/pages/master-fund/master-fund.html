@@ -200,7 +200,10 @@
                     ></progress
                     ><span class="text-xs opacity-55">{{ percentage(fund).toFixed(0) }}%</span>
                   </td>
-                  <td class="text-right font-semibold whitespace-nowrap tabular-nums">
+                  <td
+                    class="text-right font-semibold whitespace-nowrap tabular-nums"
+                    [class.text-error]="+fund.remaining_balance < 0"
+                  >
                     {{ fund.remaining_balance | money: 'MYR' : 'RM ' }}
                   </td>
                   <td>
