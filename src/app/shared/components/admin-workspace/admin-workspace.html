@@ -236,7 +236,7 @@
     }
   </section>
 </div>
-<dialog #editor class="modal" aria-labelledby="admin-editor-title" (cancel)="close($event)">
+<dialog #editor class="modal modal-bottom sm:modal-middle" aria-labelledby="admin-editor-title" (cancel)="close($event)">
   <div class="modal-box">
     <h2 id="admin-editor-title">
       {{ (readOnly() ? 'View' : editing() ? 'Edit' : 'Add') | t }} {{ singular | t }}
@@ -492,7 +492,7 @@
 </dialog>
 <dialog
   #confirmation
-  class="modal"
+  class="modal modal-bottom sm:modal-middle"
   aria-labelledby="admin-delete-title"
   (cancel)="closeDelete($event)"
 >

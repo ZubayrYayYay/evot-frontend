@@ -39,6 +39,7 @@ export class ActivityLog {
     users: 'User accounts',
     roles: 'Roles and permissions',
     departments: 'Departments',
+    financial_year: 'Financial Years',
     master_fund: 'Master Fund',
     vot_allocation: 'VOT budgets',
     department_allocation: 'Department allocations',
@@ -53,6 +54,8 @@ export class ActivityLog {
   readonly actions: Record<string, string> = {
     create: 'Created record',
     update: 'Updated record',
+    change_status: 'Changed financial year status',
+    set_current: 'Set current financial year',
     delete: 'Deleted record',
     login: 'Signed in',
     logout: 'Signed out',

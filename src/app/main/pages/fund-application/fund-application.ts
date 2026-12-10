@@ -88,6 +88,11 @@ export class FundApplication {
       ? '/mobile/sector-allocation'
       : '/allocation/sector';
   }
+  get expenditureLink() {
+    return this.router.url.startsWith('/mobile')
+      ? '/mobile/others/expenditures'
+      : '/expenditures';
+  }
   get selectedPool() {
     return this.pools().find(
       (p) => String(p.id) === this.applicationForm.controls.sector_allocation_id.value,

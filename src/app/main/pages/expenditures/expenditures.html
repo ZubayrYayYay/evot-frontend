@@ -1,0 +1,940 @@
+<div class="workspace">
+  <header class="page-heading">
+    <div>
+      <h1>{{ 'Expenditure management' | t }}</h1>
+      <p class="muted mt-2">
+        {{ 'Record, edit and track expenditures for each approved fund application.' | t }}
+      </p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-outline" *appCan="'view_fund_application'" [routerLink]="applicationLink">
+        {{ 'Fund applications' | t }}
+      </a>
+      <a class="btn btn-outline" *appCan="'view_financial_report'" [routerLink]="reportLink">
+        {{ 'View reports' | t }}
+      </a>
+      <button
+        class="btn btn-primary"
+        *appCan="'create_expenditure'"
+        [disabled]="optionsLoading()"
+        (click)="openCreateModal()"
+      >
+        {{ '+ Record expenditure' | t }}
+      </button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="flow">
+      <a class="link" *appCan="'view_fund_application'" [routerLink]="applicationLink">{{
+        '1. Approved fund application' | t
+      }}</a>
+      <span aria-hidden="true">→</span>
+      <strong>{{ '2. Record expenditure' | t }}</strong>
+      <span aria-hidden="true">→</span>
+      <span>{{ '3. Reconcile in reports' | t }}</span>
+    </div>
+    <p class="muted mt-3">
+      {{
+        'Each expenditure is linked to an approved fund application and checked against its remaining approved balance.'
+          | t
+      }}
+    </p>
+  </section>
+
+  @if (focusedApplicationId()) {
+    <div class="alert alert-info flex justify-between items-center flex-wrap gap-3" role="status">
+      <span>{{ 'Showing expenditures for the selected fund application.' | t }}</span>
+      <button type="button" class="btn btn-sm btn-outline" (click)="clearFocusedApplication()">
+        {{ 'Show all applications' | t }}
+      </button>
+    </div>
+  }
+
+  @if (success()) {
+    <div class="alert alert-success" role="status">{{ success() | t: successParams() }}</div>
+  }
+
+  @if (optionsError()) {
+    <div class="alert alert-error" role="alert">
+      {{ optionsError() | t }}
+    </div>
+  }
+
+  <section class="summary-grid" aria-label="{{ 'Expenditure summary' | t }}">
+    <article class="panel metric-card">
+      <p class="muted">{{ 'Approved budget' | t }}</p>
+      <p class="metric-value money">{{ summary().approved_total | money: 'MYR' : 'RM ' }}</p>
+      <p class="muted mt-1">{{ '{0} approved applications' | t: [summary().application_count] }}</p>
+    </article>
+    <article class="panel metric-card">
+      <p class="muted">{{ 'Total spent' | t }}</p>
+      <p class="metric-value money text-success">{{ summary().paid_total | money: 'MYR' : 'RM ' }}</p>
+      <p class="muted mt-1">{{ '{0} fully paid · {1} partial' | t: [summary().fully_paid_count, summary().partial_count] }}</p>
+    </article>
+    <article class="panel metric-card">
+      <p class="muted">{{ 'Remaining balance' | t }}</p>
+      <p class="metric-value money">{{ summary().remaining_total | money: 'MYR' : 'RM ' }}</p>
+      <p class="muted mt-1">{{ '{0} awaiting payment' | t: [summary().unpaid_count] }}</p>
+    </article>
+    <article class="panel metric-card">
+      <p class="muted">{{ 'Payment progress' | t }}</p>
+      <p class="metric-value money">{{ overallPercentage }}%</p>
+      <progress class="progress progress-primary w-full mt-2" [value]="overallPercentage" max="100"></progress>
+    </article>
+  </section>
+
+  @if (statusDistributionOption() || applicationsSpendingOption()) {
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      @if (statusDistributionOption(); as distOpt) {
+        <div class="panel">
+          <h2 class="text-base font-semibold">{{ 'Application payment status' | t }}</h2>
+          <p class="text-xs muted mt-1 mb-2">{{ 'Distribution across fully paid, partial, and unpaid approved requests.' | t }}</p>
+          <app-echart [option]="distOpt" height="230px"></app-echart>
+        </div>
+      }
+      @if (applicationsSpendingOption(); as spendOpt) {
+        <div class="panel">
+          <h2 class="text-base font-semibold">{{ 'Approved vs Spent by Application' | t }}</h2>
+          <p class="text-xs muted mt-1 mb-2">{{ 'Comparing approved cap against actual paid expenditure.' | t }}</p>
+          <app-echart [option]="spendOpt" height="230px"></app-echart>
+        </div>
+      }
+    </section>
+  }
+
+  <section class="panel">
+    <div class="tabs tabs-boxed mb-4 view-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.tab-active]="viewMode() === 'applications'"
+        (click)="switchMode('applications')"
+      >
+        {{ 'By fund application' | t }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab"
+        [class.tab-active]="viewMode() === 'entries'"
+        (click)="switchMode('entries')"
+      >
+        {{ 'All payment records' | t }}
+      </button>
+    </div>
+
+    <div class="filters-grid">
+      <label class="field">
+        <span>{{ 'Financial year' | t }}</span>
+        <select
+          class="select"
+          [value]="year()"
+          (change)="changeYear($any($event.target).value)"
+          [disabled]="loading()"
+        >
+          @for (y of availableYears(); track y) {
+            <option [value]="y">{{ y }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>{{ 'Department' | t }}</span>
+        <select
+          class="select"
+          [value]="sectorId()"
+          (change)="changeDepartment($any($event.target).value)"
+          [disabled]="loading()"
+        >
+          <option value="">{{ 'All departments' | t }}</option>
+          @for (dept of departments(); track dept.id) {
+            <option [value]="dept.id">{{ dept.shortform ? dept.shortform + ' · ' + dept.name : dept.name }}</option>
+          }
+        </select>
+      </label>
+
+      @if (viewMode() === 'applications') {
+        <label class="field">
+          <span>{{ 'Payment status' | t }}</span>
+          <select
+            class="select"
+            [value]="paymentStatus()"
+            (change)="changePaymentStatus($any($event.target).value)"
+            [disabled]="loading()"
+          >
+            @for (option of paymentStatusOptions; track option.value) {
+              <option [value]="option.value">{{ option.label | t }}</option>
+            }
+          </select>
+        </label>
+      } @else {
+        <label class="field">
+          <span>{{ 'Record status' | t }}</span>
+          <select
+            class="select"
+            [value]="entryStatus()"
+            (change)="changeEntryStatus($any($event.target).value)"
+            [disabled]="entriesLoading()"
+          >
+            @for (option of entryStatusOptions; track option.value) {
+              <option [value]="option.value">{{ option.label | t }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <label class="field">
+        <span>{{ 'Search' | t }}</span>
+        <input
+          class="input"
+          type="search"
+          [formControl]="search"
+          [placeholder]="'Application, activity, supplier, voucher, LO or warrant' | t"
+        />
+      </label>
+
+      <button
+        type="button"
+        class="btn btn-ghost"
+        [disabled]="!search.value && !sectorId() && !paymentStatus() && !focusedApplicationId()"
+        (click)="clearFilters()"
+      >
+        {{ 'Clear filters' | t }}
+      </button>
+    </div>
+
+    @if (viewMode() === 'applications') {
+      @if (loading()) {
+        <div class="state" role="status">
+          <span class="loading loading-spinner"></span>{{ 'Loading expenditures…' | t }}
+        </div>
+      } @else if (listError()) {
+        <div class="state" role="alert">
+          <p>{{ listError() | t }}</p>
+          <button type="button" class="btn btn-outline" (click)="loadAll()">{{ 'Try again' | t }}</button>
+        </div>
+      } @else if (!applications().length) {
+        <div class="state">
+          <h2>{{ 'No approved fund applications found' | t }}</h2>
+          <p class="muted">
+            {{ 'Approved fund applications for the selected year and filters will appear here.' | t }}
+          </p>
+          @if (search.value || sectorId() || paymentStatus() || focusedApplicationId()) {
+            <button type="button" class="btn btn-outline" (click)="clearFilters()">
+              {{ 'Clear filters' | t }}
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="muted my-4">
+          {{ 'Showing {0} approved applications · Amounts in Malaysian ringgit (RM)' | t: [applicationsTotal()] }}
+        </p>
+
+        <div class="app-list">
+          @for (app of applications(); track app.id) {
+            <article class="app-card">
+              <div class="app-card-header">
+                <div class="app-title-block">
+                  <div class="app-meta-row">
+                    <span class="badge badge-outline">{{ app.application_number }}</span>
+                    <span
+                      class="badge"
+                      [class.status-paid]="app.payment_status === 'paid'"
+                      [class.status-partial]="app.payment_status === 'partial'"
+                      [class.status-unpaid]="app.payment_status === 'unpaid'"
+                    >
+                      {{ paymentStatusLabel(app.payment_status) | t }}
+                    </span>
+                  </div>
+                  <h2 class="mt-2">{{ app.title }}</h2>
+                  <p class="muted mt-1">
+                    {{ app.sector_allocation?.sector?.shortform ? app.sector_allocation?.sector?.shortform + ' · ' : '' }}{{ app.sector_allocation?.sector?.name }}
+                    · {{ app.sector_allocation?.vot_allocation?.vot_code }} ({{ app.sector_allocation?.vot_allocation?.name }})
+                    · {{ app.sector_allocation?.vot_allocation?.master_fund?.name }}
+                  </p>
+                  @if (app.user?.name) {
+                    <p class="muted mt-1">{{ 'Applicant: {0}' | t: [app.user?.name] }}</p>
+                  }
+                </div>
+
+                <div class="app-actions">
+                  @if (auth.hasPermission('create_expenditure') && +app.remaining_amount > 0 && isFundActive(app)) {
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      (click)="openCreateModal(app)"
+                    >
+                      {{ '+ Record expenditure' | t }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="app-amounts">
+                <div>
+                  <span class="muted">{{ 'Approved' | t }}</span>
+                  <strong class="money">{{ app.requested_amount | money: 'MYR' : 'RM ' }}</strong>
+                </div>
+                <div>
+                  <span class="muted">{{ 'Spent' | t }}</span>
+                  <strong class="money text-success">{{ app.paid_amount | money: 'MYR' : 'RM ' }}</strong>
+                </div>
+                <div>
+                  <span class="muted">{{ 'Remaining' | t }}</span>
+                  <strong class="money">{{ app.remaining_amount | money: 'MYR' : 'RM ' }}</strong>
+                </div>
+                <div>
+                  <span class="muted">{{ 'Utilised' | t }}</span>
+                  <strong class="money">{{ app.percentage }}%</strong>
+                </div>
+              </div>
+
+              <progress
+                class="progress progress-primary w-full"
+                [value]="+app.percentage"
+                max="100"
+              ></progress>
+
+              @if (!app.expenditures.length) {
+                <p class="muted empty-payments">
+                  {{ 'No expenditures recorded for this application yet.' | t }}
+                </p>
+              } @else {
+                <div class="desktop-list">
+                  <table class="table table-sm mt-2">
+                    <thead>
+                      <tr>
+                        <th>{{ 'Date & Reference' | t }}</th>
+                        <th>{{ 'Activity & Supplier' | t }}</th>
+                        <th>{{ 'Voucher / LO / Warrant' | t }}</th>
+                        <th>{{ 'Amount' | t }}</th>
+                        <th>{{ 'Status' | t }}</th>
+                        <th>{{ 'Actions' | t }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (entry of app.expenditures; track entry.id) {
+                        <tr [class.opacity-60]="!!entry.voided_at">
+                          <td>
+                            <div class="font-medium">{{ entry.paid_on | localDate: 'dd MMM yyyy' : '+0800' }}</div>
+                            <div class="muted text-xs">{{ entry.reference }}</div>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              class="link link-hover text-left font-medium"
+                              (click)="openDetailModal(entry.id)"
+                            >
+                              {{ entry.activity }}
+                            </button>
+                            <div class="muted">{{ entry.payee }}</div>
+                            @if (entry.notes) {
+                              <div class="muted text-xs mt-1">{{ entry.notes }}</div>
+                            }
+                            @if (entry.voided_at && entry.void_reason) {
+                              <div class="text-error text-xs mt-1">
+                                {{ 'Void reason: {0}' | t: [entry.void_reason] }}
+                              </div>
+                            }
+                          </td>
+                          <td>
+                            <div>{{ 'PV: {0}' | t: [entry.voucher_number] }}</div>
+                            @if (entry.lo_number) {
+                              <div class="muted text-xs">{{ 'LO: {0}' | t: [entry.lo_number] }}</div>
+                            }
+                            @if (entry.warrant_number) {
+                              <div class="muted text-xs">{{ 'Warrant: {0}' | t: [entry.warrant_number] }}</div>
+                            }
+                          </td>
+                          <td class="money font-semibold">{{ entry.amount | money: 'MYR' : 'RM ' }}</td>
+                          <td>
+                            <span
+                              class="badge badge-sm"
+                              [class.badge-error]="!!entry.voided_at"
+                              [class.badge-success]="!entry.voided_at"
+                            >
+                              {{ (entry.voided_at ? 'Voided' : 'Recorded') | t }}
+                            </span>
+                          </td>
+                          <td>
+                            <div class="actions">
+                              <button
+                                type="button"
+                                class="btn btn-xs btn-ghost text-primary"
+                                (click)="openDetailModal(entry.id)"
+                              >
+                                {{ 'Details' | t }}
+                              </button>
+                              @if (!entry.voided_at) {
+                                <button
+                                  type="button"
+                                  class="btn btn-xs btn-outline"
+                                  *appCan="'update_expenditure'"
+                                  (click)="openEditModal(entry, app.id)"
+                                >
+                                  {{ 'Edit' | t }}
+                                </button>
+                                <button
+                                  type="button"
+                                  class="btn btn-xs btn-outline btn-error"
+                                  *appCan="'void_expenditure'"
+                                  (click)="openVoidModal(entry)"
+                                >
+                                  {{ 'Void' | t }}
+                                </button>
+                              }
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="mobile-list mt-3">
+                  @for (entry of app.expenditures; track entry.id) {
+                    <div class="mobile-entry" [class.opacity-60]="!!entry.voided_at">
+                      <div class="app-card-header">
+                        <div>
+                          <div class="text-xs muted">{{ entry.reference }} · {{ entry.paid_on | localDate: 'dd MMM yyyy' : '+0800' }}</div>
+                          <div class="font-semibold mt-1">{{ entry.activity }}</div>
+                          <div class="muted">{{ entry.payee }}</div>
+                        </div>
+                        <span
+                          class="badge badge-sm"
+                          [class.badge-error]="!!entry.voided_at"
+                          [class.badge-success]="!entry.voided_at"
+                        >
+                          {{ (entry.voided_at ? 'Voided' : 'Recorded') | t }}
+                        </span>
+                      </div>
+                      <div class="app-amounts mt-2">
+                        <div>
+                          <span class="muted">{{ 'Amount' | t }}</span>
+                          <strong class="money">{{ entry.amount | money: 'MYR' : 'RM ' }}</strong>
+                        </div>
+                        <div>
+                          <span class="muted">{{ 'Payment voucher' | t }}</span>
+                          <strong>{{ entry.voucher_number }}</strong>
+                        </div>
+                      </div>
+                      @if (entry.voided_at && entry.void_reason) {
+                        <p class="text-error text-xs mt-2">{{ 'Void reason: {0}' | t: [entry.void_reason] }}</p>
+                      }
+                      <div class="actions mt-2">
+                        <button
+                          type="button"
+                          class="btn btn-xs btn-ghost text-primary"
+                          (click)="openDetailModal(entry.id)"
+                        >
+                          {{ 'Details' | t }}
+                        </button>
+                        @if (!entry.voided_at) {
+                          <button
+                            type="button"
+                            class="btn btn-xs btn-outline"
+                            *appCan="'update_expenditure'"
+                            (click)="openEditModal(entry, app.id)"
+                          >
+                            {{ 'Edit' | t }}
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-xs btn-outline btn-error"
+                            *appCan="'void_expenditure'"
+                            (click)="openVoidModal(entry)"
+                          >
+                            {{ 'Void' | t }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+
+        <footer class="pager">
+          <span class="muted">{{ 'Page {0} of {1}' | t: [appPage(), appTotalPages] }}</span>
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              [disabled]="appPage() === 1"
+              (click)="changeAppPage(appPage() - 1)"
+            >
+              {{ 'Previous' | t }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              [disabled]="appPage() >= appTotalPages"
+              (click)="changeAppPage(appPage() + 1)"
+            >
+              {{ 'Next' | t }}
+            </button>
+          </div>
+        </footer>
+      }
+    } @else {
+      @if (entriesLoading()) {
+        <div class="state" role="status">
+          <span class="loading loading-spinner"></span>{{ 'Loading payments…' | t }}
+        </div>
+      } @else if (entriesError()) {
+        <div class="state" role="alert">
+          <p>{{ entriesError() | t }}</p>
+          <button type="button" class="btn btn-outline" (click)="loadAll()">{{ 'Try again' | t }}</button>
+        </div>
+      } @else if (!entries().length) {
+        <div class="state">
+          <h2>{{ 'No payment records found' | t }}</h2>
+          <p class="muted">{{ 'Recorded expenditure payments matching your filters will appear here.' | t }}</p>
+        </div>
+      } @else {
+        <p class="muted my-4">{{ 'Matching payment records: {0}' | t: [entriesTotal()] }}</p>
+        <div class="app-list">
+          @for (entry of entries(); track entry.id) {
+            <article class="app-card">
+              <div class="app-card-header">
+                <div>
+                  <div class="app-meta-row">
+                    <span class="badge badge-outline">{{ entry.reference }}</span>
+                    @if (entry.lines[0]?.fund_application; as linkedApp) {
+                      <span class="badge badge-ghost">{{ linkedApp.application_number }}</span>
+                    }
+                    <span
+                      class="badge"
+                      [class.badge-error]="!!entry.voided_at"
+                      [class.badge-success]="!entry.voided_at"
+                    >
+                      {{ (entry.voided_at ? 'Voided' : 'Recorded') | t }}
+                    </span>
+                  </div>
+                  <h2 class="mt-2">
+                    <button type="button" class="link link-hover text-left" (click)="openDetailModal(entry.id)">
+                      {{ entry.activity }}
+                    </button>
+                  </h2>
+                  <p class="muted mt-1">
+                    {{ entry.paid_on | localDate: 'dd MMM yyyy' : '+0800' }} · {{ entry.payee }}
+                    @if (entryBudgetLabel(entry)) {
+                      · {{ entryBudgetLabel(entry) }}
+                    }
+                  </p>
+                  @if (entry.lines[0]?.fund_application?.title) {
+                    <p class="muted mt-1">{{ entry.lines[0]?.fund_application?.title }}</p>
+                  }
+                </div>
+                <div class="text-right">
+                  <div class="metric-value money">{{ entryAmount(entry) | money: 'MYR' : 'RM ' }}</div>
+                </div>
+              </div>
+
+              <div class="app-amounts">
+                <div>
+                  <span class="muted">{{ 'Payment voucher' | t }}</span>
+                  <strong>{{ entry.voucher_number }}</strong>
+                </div>
+                <div>
+                  <span class="muted">{{ 'Local order / No. LO' | t }}</span>
+                  <strong>{{ entry.lo_number || '—' }}</strong>
+                </div>
+                <div>
+                  <span class="muted">{{ 'Warrant / No. waran' | t }}</span>
+                  <strong>{{ entry.warrant_number || '—' }}</strong>
+                </div>
+              </div>
+
+              @if (entry.notes) {
+                <p class="muted">{{ entry.notes }}</p>
+              }
+
+              @if (entry.voided_at && entry.void_reason) {
+                <p class="text-error text-sm">
+                  {{
+                    'Voided {0} (MYT): {1}'
+                      | t
+                        : [
+                            entry.voided_at | localDate: 'd MMM yyyy, h:mm a' : '+0800',
+                            entry.void_reason,
+                          ]
+                  }}
+                </p>
+              }
+              <div class="actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-ghost text-primary"
+                  (click)="openDetailModal(entry.id)"
+                >
+                  {{ 'View details' | t }}
+                </button>
+                @if (!entry.voided_at) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline"
+                    *appCan="'update_expenditure'"
+                    (click)="openEditModal(entry)"
+                  >
+                    {{ 'Edit' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline btn-error"
+                    *appCan="'void_expenditure'"
+                    (click)="openVoidModal(entry)"
+                  >
+                    {{ 'Void payment' | t }}
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+
+        <footer class="pager">
+          <span class="muted">{{ 'Page {0} of {1}' | t: [entryPage(), entryTotalPages] }}</span>
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              [disabled]="entryPage() === 1"
+              (click)="changeEntryPage(entryPage() - 1)"
+            >
+              {{ 'Previous' | t }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline"
+              [disabled]="entryPage() >= entryTotalPages"
+              (click)="changeEntryPage(entryPage() + 1)"
+            >
+              {{ 'Next' | t }}
+            </button>
+          </div>
+        </footer>
+      }
+    }
+  </section>
+</div>
+
+<dialog
+  #editorDialog
+  class="modal modal-bottom sm:modal-middle"
+  aria-labelledby="editor-title"
+  (cancel)="closeEditor($event)"
+>
+  <div class="modal-box">
+    <h2 id="editor-title">
+      {{ (editingEntryId() ? 'Edit expenditure' : 'Record expenditure') | t }}
+    </h2>
+    <p class="muted mt-2">
+      {{ 'Fields marked * are required. Expenditures are checked against the approved application balance.' | t }}
+    </p>
+
+    <form [formGroup]="expenditureForm" (ngSubmit)="onSaveExpenditure()">
+      @if (formError()) {
+        <div class="alert alert-error" role="alert">{{ formError() | t }}</div>
+      }
+
+      <label class="field">
+        <span>{{ 'Approved fund application *' | t }}</span>
+        <select class="select" formControlName="fund_application_id">
+          <option value="">{{ 'Choose an approved application' | t }}</option>
+          @for (app of (editingEntryId() ? selectableApplications() : payableApplications); track app.id) {
+            <option [value]="app.id">
+              {{ app.application_number }} · {{ app.title }} ({{ app.sector_allocation?.sector?.shortform || app.sector_allocation?.sector?.name }})
+            </option>
+          }
+        </select>
+        @if (invalidField('fund_application_id')) {
+          <span class="field-error">{{ 'Choose an approved fund application.' | t }}</span>
+        }
+      </label>
+
+      @if (selectedApplication; as app) {
+        <div class="budget-context">
+          <p class="font-semibold">{{ app.application_number }} · {{ app.title }}</p>
+          <p class="muted mt-1">
+            {{ app.sector_allocation?.sector?.name }} · {{ app.sector_allocation?.vot_allocation?.vot_code }}
+          </p>
+          <div class="app-amounts mt-3">
+            <div>
+              <span class="muted">{{ 'Approved:' | t }}</span>
+              <strong class="money">{{ app.requested_amount | money: 'MYR' : 'RM ' }}</strong>
+            </div>
+            <div>
+              <span class="muted">{{ 'Available to record:' | t }}</span>
+              <strong class="money">{{ maxEditableAmount | money: 'MYR' : 'RM ' }}</strong>
+            </div>
+            @if (expenditureForm.controls.amount.value && !amountProblem) {
+              <div>
+                <span class="muted">{{ 'Remaining after payment:' | t }}</span>
+                <strong class="money">{{ remainingAfterPayment | money: 'MYR' : 'RM ' }}</strong>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="form-grid">
+        <label class="field">
+          <span>{{ 'Payment date *' | t }}</span>
+          <input class="input" type="date" formControlName="paid_on" />
+          @if (invalidField('paid_on')) {
+            <span class="field-error">{{ 'Choose a valid payment date.' | t }}</span>
+          }
+        </label>
+
+        <label class="field">
+          <span>{{ 'Amount paid (RM) *' | t }}</span>
+          <input class="input" inputmode="decimal" formControlName="amount" placeholder="0.00" />
+          @if (amountProblem || invalidField('amount')) {
+            <span class="field-error">{{ amountProblem || ('Enter a valid payment amount.' | t) }}</span>
+          }
+        </label>
+      </div>
+
+      <label class="field">
+        <span>{{ 'Activity / Purpose *' | t }}</span>
+        <input class="input" formControlName="activity" maxlength="255" />
+        @if (invalidField('activity')) {
+          <span class="field-error">{{ 'Enter the expenditure activity or purpose.' | t }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span>{{ 'Supplier / Payee *' | t }}</span>
+        <input class="input" formControlName="payee" maxlength="255" />
+        @if (invalidField('payee')) {
+          <span class="field-error">{{ 'Enter the supplier or payee name.' | t }}</span>
+        }
+      </label>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>{{ 'Payment voucher *' | t }}</span>
+          <input class="input" formControlName="voucher_number" maxlength="255" />
+          @if (invalidField('voucher_number')) {
+            <span class="field-error">{{ 'Enter the payment voucher number.' | t }}</span>
+          }
+        </label>
+
+        <label class="field">
+          <span>{{ 'Local order / No. LO' | t }}</span>
+          <input class="input" formControlName="lo_number" maxlength="255" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>{{ 'Warrant / No. waran' | t }}</span>
+        <input class="input" formControlName="warrant_number" maxlength="255" />
+      </label>
+
+      <label class="field">
+        <span>{{ 'Notes (optional)' | t }}</span>
+        <textarea class="textarea" formControlName="notes" rows="3" maxlength="5000"></textarea>
+      </label>
+
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeEditor()">
+          {{ 'Cancel' | t }}
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ (saving() ? 'Saving…' : editingEntryId() ? 'Save changes' : 'Record expenditure') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog
+  #voidDialog
+  class="modal modal-bottom sm:modal-middle"
+  aria-labelledby="void-title"
+  (cancel)="closeVoid($event)"
+>
+  <div class="modal-box">
+    <h2 id="void-title">{{ 'Void {0}?' | t: [voidTarget()?.reference] }}</h2>
+    <p class="muted mt-2">
+      {{
+        'This removes the payment from expenditure totals. The original record remains visible. Linked application amounts become unpaid again.'
+          | t
+      }}
+    </p>
+    <form [formGroup]="voidForm" (ngSubmit)="onConfirmVoid()">
+      @if (voidError()) {
+        <div class="alert alert-error" role="alert">{{ voidError() | t }}</div>
+      }
+      <label class="field">
+        <span>{{ 'Reason *' | t }}</span>
+        <textarea class="textarea" formControlName="reason" rows="3" maxlength="2000"></textarea>
+        @if (voidForm.controls.reason.touched && voidForm.controls.reason.invalid) {
+          <span class="field-error">{{ 'Enter a reason of at least 5 characters.' | t }}</span>
+        }
+      </label>
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="voiding()" (click)="closeVoid()">
+          {{ 'Keep payment' | t }}
+        </button>
+        <button type="submit" class="btn btn-error" [disabled]="voiding()">
+          {{ (voiding() ? 'Voiding…' : 'Void payment') | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Expenditure Detail Report Modal -->
+<dialog class="modal modal-bottom sm:modal-middle" [class.modal-open]="detailOpen()">
+  <div class="modal-box sm:w-11/12 sm:max-w-4xl max-h-[90vh] overflow-y-auto space-y-4">
+    <div class="flex items-start justify-between gap-4 border-b border-base-200 pb-3">
+      <div>
+        <span class="badge badge-primary badge-sm mb-1">{{ 'Expenditure Report Details' | t }}</span>
+        @if (detailData(); as detail) {
+          <h3 class="text-xl font-bold">{{ detail.entry.activity }}</h3>
+          <p class="text-xs opacity-70 mt-1">
+            {{ detail.entry.reference }} · {{ detail.entry.paid_on | localDate: 'dd MMM yyyy' : '+0800' }}
+          </p>
+        } @else {
+          <h3 class="text-xl font-bold">{{ 'Expenditure Report Details' | t }}</h3>
+        }
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="closeDetailModal()" [attr.aria-label]="'Close' | t">✕</button>
+    </div>
+
+    @if (detailLoading()) {
+      <div class="flex justify-center py-10">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else if (detailError()) {
+      <div class="alert alert-error">{{ detailError() | t }}</div>
+    } @else if (detailData(); as detail) {
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Disbursed Amount' | t }}</div>
+          <div class="stat-value text-lg text-success">{{ entryAmount(detail.entry) | money: 'MYR' : 'RM ' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Payment voucher' | t }}</div>
+          <div class="stat-value text-sm font-semibold">{{ detail.entry.voucher_number }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Local order / No. LO' | t }}</div>
+          <div class="stat-value text-sm font-semibold">{{ detail.entry.lo_number || '—' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Warrant / No. waran' | t }}</div>
+          <div class="stat-value text-sm font-semibold">{{ detail.entry.warrant_number || '—' }}</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-base-200 p-4 space-y-2 text-sm">
+        <div class="flex flex-wrap justify-between gap-2">
+          <span><strong>{{ 'Payee / Supplier' | t }}:</strong> {{ detail.entry.payee }}</span>
+          <span class="badge badge-sm" [class.badge-error]="!!detail.entry.voided_at" [class.badge-success]="!detail.entry.voided_at">
+            {{ (detail.entry.voided_at ? 'Voided' : 'Recorded') | t }}
+          </span>
+        </div>
+        @if (detail.entry.creator?.name) {
+          <p class="text-xs opacity-70">{{ 'Recorded by' | t }}: {{ detail.entry.creator?.name }}</p>
+        }
+        @if (detail.entry.notes) {
+          <p class="text-xs opacity-80"><strong>{{ 'Notes' | t }}:</strong> {{ detail.entry.notes }}</p>
+        }
+        @if (detail.entry.voided_at && detail.entry.void_reason) {
+          <div class="alert alert-error text-xs py-2">
+            {{ 'Void reason: {0}' | t: [detail.entry.void_reason] }}
+          </div>
+        }
+      </div>
+
+      @if (detail.application_summary; as appSum) {
+        <div class="rounded-xl border border-base-200 p-4 space-y-3">
+          <div>
+            <h4 class="font-semibold text-sm">{{ 'Budget Lineage & Application Balance' | t }}</h4>
+            <p class="text-xs opacity-70 mt-0.5">
+              {{ appSum.master_fund_code }} · {{ appSum.vot_code }} ({{ appSum.vot_name }}) ·
+              {{ appSum.department_shortform }} · {{ 'FY' | t }} {{ appSum.fiscal_year }}
+            </p>
+          </div>
+          <div>
+            <div class="font-medium text-sm">{{ appSum.application_number }} — {{ appSum.title }}</div>
+            @if (appSum.applicant_name) {
+              <div class="text-xs opacity-60">{{ 'Applicant' | t }}: {{ appSum.applicant_name }}</div>
+            }
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-sm">
+            <div>
+              <div class="text-xs opacity-60">{{ 'Approved budget' | t }}</div>
+              <div class="font-semibold">{{ appSum.approved_amount | money: 'MYR' : 'RM ' }}</div>
+            </div>
+            <div>
+              <div class="text-xs opacity-60">{{ 'Total spent' | t }}</div>
+              <div class="font-semibold text-success">{{ appSum.paid_total | money: 'MYR' : 'RM ' }}</div>
+            </div>
+            <div>
+              <div class="text-xs opacity-60">{{ 'Remaining balance' | t }}</div>
+              <div class="font-semibold">{{ appSum.remaining_amount | money: 'MYR' : 'RM ' }}</div>
+            </div>
+          </div>
+          <progress class="progress progress-primary w-full" [value]="+appSum.approved_amount > 0 ? ((+appSum.paid_total / +appSum.approved_amount) * 100) : 0" max="100"></progress>
+        </div>
+      }
+
+      @if (detail.sibling_entries.length > 0) {
+        <div class="space-y-2">
+          <h4 class="font-semibold text-sm">{{ 'Other Disbursements on This Application' | t }}</h4>
+          <div class="overflow-x-auto">
+            <table class="table table-zebra table-sm">
+              <thead>
+                <tr>
+                  <th>{{ 'Date & Reference' | t }}</th>
+                  <th>{{ 'Activity / Payee' | t }}</th>
+                  <th>{{ 'Voucher' | t }}</th>
+                  <th class="text-right">{{ 'Amount' | t }}</th>
+                  <th>{{ 'Status' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (sib of detail.sibling_entries; track sib.id) {
+                  <tr [class.opacity-60]="!!sib.voided_at">
+                    <td class="text-xs">
+                      <button type="button" class="link link-primary text-left" (click)="openDetailModal(sib.id)">
+                        {{ sib.reference }}
+                      </button>
+                      <div class="opacity-60">{{ sib.paid_on }}</div>
+                    </td>
+                    <td class="text-xs">
+                      <div class="font-medium">{{ sib.activity }}</div>
+                      <div class="opacity-60">{{ sib.payee }}</div>
+                    </td>
+                    <td class="text-xs">{{ sib.voucher_number }}</td>
+                    <td class="text-right font-medium">{{ sib.amount | money: 'MYR' : 'RM ' }}</td>
+                    <td>
+                      <span class="badge badge-xs" [class.badge-error]="!!sib.voided_at" [class.badge-success]="!sib.voided_at">
+                        {{ (sib.voided_at ? 'Voided' : 'Recorded') | t }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-sm" (click)="closeDetailModal()">{{ 'Close' | t }}</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="closeDetailModal()">{{ 'Close' | t }}</button>
+  </form>
+</dialog>

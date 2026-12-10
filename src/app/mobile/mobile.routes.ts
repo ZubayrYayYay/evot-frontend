@@ -60,7 +60,13 @@ export const mobileRoutes: Routes = [
     component: LayoutOthers,
     canActivateChild: [authGuard],
     children: [
+      { path: 'expenditures', loadComponent: () => import('../main/pages/expenditures/expenditures').then((m) => m.Expenditures), title: 'Expenditure' },
       { path: 'reports', loadComponent: () => import('../main/pages/reports/reports').then(m => m.Reports), title: 'Financial reports' },
+      {
+        path: 'financial-years',
+        loadComponent: () => import('../main/pages/financial-years/financial-years').then((m) => m.FinancialYears),
+        title: 'Financial Years',
+      },
       {
         path: 'master-fund',
         component: MasterFund,

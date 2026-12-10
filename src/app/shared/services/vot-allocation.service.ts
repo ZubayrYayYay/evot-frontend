@@ -36,4 +36,8 @@ export class VotAllocationService {
   deleteVot(id: number): Observable<any> {
     return this.http.delete<any>(`${`/api/vot-allocations`}/${id}`, this.getHeaders());
   }
+
+  getVotReport(id: number): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/${id}/report`, this.getHeaders());
+  }
 }

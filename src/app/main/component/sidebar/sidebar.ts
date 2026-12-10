@@ -4,6 +4,7 @@ import { Component, inject } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   bootstrapBank,
+  bootstrapCalendar3,
   bootstrapDiagram3,
   bootstrapFileEarmarkText,
   bootstrapGear,
@@ -11,6 +12,7 @@ import {
   bootstrapJournalText,
   bootstrapPeople,
   bootstrapPersonCircle,
+  bootstrapReceipt,
   bootstrapShieldLock,
   bootstrapSpeedometer2,
   bootstrapPower,
@@ -23,6 +25,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   providers: [
     provideIcons({
       bootstrapSpeedometer2,
+      bootstrapCalendar3,
       bootstrapGear,
       bootstrapBank,
       bootstrapDiagram3,
@@ -31,6 +34,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       bootstrapPeople,
       bootstrapShieldLock,
       bootstrapJournalText,
+      bootstrapReceipt,
       bootstrapPersonCircle,
       bootstrapPower,
     }),
@@ -57,6 +61,7 @@ export class Sidebar {
   }
   sidebarItems = [
     { name: 'Dashboard', icon: 'bootstrapSpeedometer2', link: '/dashboard' },
+    { name: 'Financial Years', icon: 'bootstrapCalendar3', link: '/financial-years' },
     { name: 'Master Fund', icon: 'bootstrapBank', link: '/master-fund' },
     {
       name: 'Allocation',
@@ -68,6 +73,7 @@ export class Sidebar {
       ],
     },
     { name: 'Fund Application', icon: 'bootstrapFileEarmarkText', link: '/fund-application' },
+    { name: 'Expenditure', icon: 'bootstrapReceipt', link: '/expenditures' },
     { name: 'Reports', icon: 'bootstrapJournalText', link: '/reports' },
     { name: 'Sector Management', icon: 'bootstrapGrid', link: '/sector-management' },
     { name: 'User Management', icon: 'bootstrapPeople', link: '/user-management' },

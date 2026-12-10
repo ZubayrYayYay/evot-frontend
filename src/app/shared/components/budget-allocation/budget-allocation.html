@@ -154,7 +154,13 @@
               <tr>
                 <td>
                   <p class="text-xs opacity-60">{{ row.code }}</p>
-                  <strong>{{ row.name }}</strong>
+                  <button
+                    type="button"
+                    class="link link-hover text-left font-bold"
+                    (click)="openReport(row)"
+                  >
+                    {{ row.name }}
+                  </button>
                   <p class="muted mt-1">
                     {{ row.parent }}
                     @if (row.year) {
@@ -175,6 +181,13 @@
                 <td class="money font-semibold">{{ row.remaining | money: 'MYR' : 'RM ' }}</td>
                 <td>
                   <div class="actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost text-primary"
+                      (click)="openReport(row)"
+                    >
+                      {{ 'View report' | t }}
+                    </button>
                     <button class="btn btn-sm btn-outline"
                       *appCan="'transfer_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
                       [disabled]="row.remaining <= 0"
@@ -257,6 +270,13 @@
               ></progress>
             </div>
             <div class="actions">
+              <button
+                type="button"
+                class="btn btn-sm btn-ghost text-primary"
+                (click)="openReport(row)"
+              >
+                {{ 'View report' | t }}
+              </button>
               <button class="btn btn-sm btn-outline"
                 *appCan="'transfer_' + (isVot ? 'vot_allocation' : 'sector_allocation')"
                 [disabled]="row.remaining <= 0"
@@ -322,7 +342,7 @@
     }
   </section>
 </div>
-<dialog #editor class="modal" aria-labelledby="allocation-title" (cancel)="close($event)">
+<dialog #editor class="modal modal-bottom sm:modal-middle" aria-labelledby="allocation-title" (cancel)="close($event)">
   <div class="modal-box">
     <h2 id="allocation-title">
       {{
@@ -487,7 +507,7 @@
 </dialog>
 <dialog
   #confirmation
-  class="modal"
+  class="modal modal-bottom sm:modal-middle"
   aria-labelledby="delete-allocation-title"
   (cancel)="cancelDelete($event)"
 >
@@ -516,3 +536,4 @@
   </div>
 </dialog>
 <app-balance-transfer #transfer (moved)="transferCompleted()" />
+<app-allocation-report-modal #reportModal />

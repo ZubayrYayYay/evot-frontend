@@ -1,6 +1,7 @@
 import { I18N_IMPORTS } from '../../i18n/i18n';
 import { AuthService } from '../../services/auth.service';
 import { BalanceTransfer } from './balance-transfer';
+import { AllocationReportModalComponent } from './allocation-report-modal';
 import { CanDirective } from '../../directives/can.directive';
 import {
   Component,
@@ -40,7 +41,7 @@ import {
 
 @Component({
   selector: 'app-budget-allocation',
-  imports: [...I18N_IMPORTS, CanDirective, ReactiveFormsModule, RouterLink, BalanceTransfer],
+  imports: [...I18N_IMPORTS, CanDirective, ReactiveFormsModule, RouterLink, BalanceTransfer, AllocationReportModalComponent],
   templateUrl: './budget-allocation.html',
   styleUrl: '../budget-workspace.css',
 })
@@ -400,6 +401,16 @@ export class BudgetAllocation implements OnInit {
       },
     });
   }
+  @ViewChild('reportModal') reportModal?: AllocationReportModalComponent;
+
+  openReport(row: AllocationRow) {
+    if (this.isVot) {
+      this.reportModal?.openVot(row.id);
+    } else {
+      this.reportModal?.openSector(row.id);
+    }
+  }
+
   askDelete(row: AllocationRow) {
     if (this.canDelete(row)) {
       this.deletingRow.set(row);

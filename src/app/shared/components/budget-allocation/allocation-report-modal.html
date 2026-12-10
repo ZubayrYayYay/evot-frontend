@@ -1,0 +1,353 @@
+<dialog class="modal modal-bottom sm:modal-middle" [class.modal-open]="isOpen()">
+  <div class="modal-box sm:w-11/12 sm:max-w-5xl max-h-[90vh] overflow-y-auto space-y-4">
+    <div class="flex items-start justify-between gap-4 border-b border-base-200 pb-3">
+      <div>
+        @if (kind() === 'vot') {
+          <span class="badge badge-primary badge-sm mb-1">{{ 'VOT Allocation Report' | t }}</span>
+          @if (votData(); as report) {
+            <h3 class="text-xl font-bold">{{ report.vot.vot_code }} · {{ report.vot.name }}</h3>
+            <p class="text-xs text-base-content/70 mt-1">
+              {{ report.vot.master_fund.code }} · {{ report.vot.master_fund.name }} ·
+              {{ 'FY' | t }} {{ report.vot.master_fund.fiscal_year }}
+            </p>
+          } @else {
+            <h3 class="text-xl font-bold">{{ 'VOT Allocation Details' | t }}</h3>
+          }
+        } @else {
+          <span class="badge badge-secondary badge-sm mb-1">{{ 'Department Allocation Report' | t }}</span>
+          @if (sectorData(); as report) {
+            <h3 class="text-xl font-bold">
+              {{ report.allocation.sector.shortform }} · {{ report.allocation.sector.name }}
+            </h3>
+            <p class="text-xs text-base-content/70 mt-1">
+              {{ report.allocation.vot.vot_code }} · {{ report.allocation.vot.name }} ·
+              {{ report.allocation.master_fund.code }} · {{ 'FY' | t }} {{ report.allocation.master_fund.fiscal_year }}
+            </p>
+          } @else {
+            <h3 class="text-xl font-bold">{{ 'Department Allocation Details' | t }}</h3>
+          }
+        }
+      </div>
+      <button type="button" class="btn btn-sm btn-circle btn-ghost" (click)="close()" [attr.aria-label]="'Close' | t">
+        <ng-icon name="bootstrapX"></ng-icon>
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="flex justify-center py-12">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+      </div>
+    } @else if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
+    } @else if (kind() === 'vot' && votData(); as report) {
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Total VOT Budget' | t }}</div>
+          <div class="stat-value text-lg">{{ report.vot.amount | money: 'MYR' : 'RM ' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Assigned to Departments' | t }}</div>
+          <div class="stat-value text-lg text-primary">{{ report.vot.allocated_to_sectors | money: 'MYR' : 'RM ' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Actual Paid' | t }}</div>
+          <div class="stat-value text-lg text-success">{{ report.vot.paid_amount | money: 'MYR' : 'RM ' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Unassigned Balance' | t }}</div>
+          <div class="stat-value text-lg">{{ report.vot.remaining_for_sectors | money: 'MYR' : 'RM ' }}</div>
+          <div class="stat-desc text-xs">{{ report.vot.utilization_percent }}% {{ 'utilized' | t }}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        @if (departmentsChartOption(); as deptOpt) {
+          <div class="rounded-xl border border-base-200 p-3">
+            <h4 class="font-semibold text-sm mb-2">{{ 'Department Breakdown' | t }}</h4>
+            <app-echart [option]="deptOpt" height="220px"></app-echart>
+          </div>
+        }
+        @if (monthlyChartOption(); as mOpt) {
+          <div class="rounded-xl border border-base-200 p-3" [class.lg:col-span-2]="!departmentsChartOption()">
+            <h4 class="font-semibold text-sm mb-2">{{ 'Monthly Expenditure' | t }}</h4>
+            <app-echart [option]="mOpt" height="220px"></app-echart>
+          </div>
+        }
+      </div>
+
+      <div role="tablist" class="tabs tabs-bordered">
+        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'departments'" (click)="tab.set('departments')">
+          {{ 'Departments' | t }} ({{ report.departments.length }})
+        </button>
+        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'applications'" (click)="tab.set('applications')">
+          {{ 'Applications' | t }} ({{ report.applications.length }})
+        </button>
+        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'expenditures'" (click)="tab.set('expenditures')">
+          {{ 'Expenditures' | t }} ({{ report.expenditures.length }})
+        </button>
+        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'transfers'" (click)="tab.set('transfers')">
+          {{ 'Transfers' | t }} ({{ report.transfers.length }})
+        </button>
+      </div>
+
+      @if (tab() === 'departments') {
+        <div class="overflow-x-auto">
+          <table class="table table-zebra table-sm">
+            <thead>
+              <tr>
+                <th>{{ 'Department' | t }}</th>
+                <th class="text-right">{{ 'Allocated' | t }}</th>
+                <th class="text-right">{{ 'Committed' | t }}</th>
+                <th class="text-right">{{ 'Paid' | t }}</th>
+                <th class="text-right">{{ 'Remaining' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of report.departments; track d.id) {
+                <tr>
+                  <td>
+                    <span class="font-semibold">{{ d.shortform }}</span> · {{ d.name }}
+                  </td>
+                  <td class="text-right">{{ d.allocated | money: 'MYR' : 'RM ' }}</td>
+                  <td class="text-right text-warning">{{ d.committed | money: 'MYR' : 'RM ' }}</td>
+                  <td class="text-right text-success">{{ d.paid | money: 'MYR' : 'RM ' }}</td>
+                  <td class="text-right font-medium">{{ d.remaining | money: 'MYR' : 'RM ' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-6 opacity-60">{{ 'No department allocations under this VOT.' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (tab() === 'applications') {
+        <div class="overflow-x-auto">
+          <table class="table table-zebra table-sm">
+            <thead>
+              <tr>
+                <th>{{ 'Application' | t }}</th>
+                <th>{{ 'Department' | t }}</th>
+                <th class="text-right">{{ 'Requested' | t }}</th>
+                <th class="text-right">{{ 'Paid' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (app of report.applications; track app.id) {
+                <tr>
+                  <td>
+                    <div class="font-medium">{{ app.title }}</div>
+                    <div class="text-xs opacity-60">{{ app.application_number }}</div>
+                  </td>
+                  <td class="text-xs">{{ app.department_shortform }}</td>
+                  <td class="text-right">{{ app.requested_amount | money: 'MYR' : 'RM ' }}</td>
+                  <td class="text-right text-success">{{ app.paid_amount | money: 'MYR' : 'RM ' }}</td>
+                  <td>
+                    <span class="badge badge-xs capitalize" [class.badge-success]="app.status === 'approved'" [class.badge-warning]="app.status === 'pending'" [class.badge-error]="app.status === 'rejected'">
+                      {{ app.status | t }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-6 opacity-60">{{ 'No fund applications found.' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (tab() === 'expenditures') {
+        <div class="overflow-x-auto">
+          <table class="table table-zebra table-sm">
+            <thead>
+              <tr>
+                <th>{{ 'Date & Reference' | t }}</th>
+                <th>{{ 'Activity / Payee' | t }}</th>
+                <th>{{ 'Voucher' | t }}</th>
+                <th class="text-right">{{ 'Amount' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (exp of report.expenditures; track exp.id) {
+                <tr [class.opacity-60]="!!exp.voided_at">
+                  <td class="text-xs">
+                    <div>{{ exp.paid_on }}</div>
+                    <div class="opacity-60">{{ exp.reference }}</div>
+                  </td>
+                  <td>
+                    <div class="font-medium text-xs">{{ exp.activity }}</div>
+                    <div class="text-xs opacity-60">{{ exp.payee }}</div>
+                  </td>
+                  <td class="text-xs">{{ exp.voucher_number }}</td>
+                  <td class="text-right font-medium">{{ exp.amount | money: 'MYR' : 'RM ' }}</td>
+                  <td>
+                    <span class="badge badge-xs" [class.badge-error]="!!exp.voided_at" [class.badge-success]="!exp.voided_at">
+                      {{ (exp.voided_at ? 'Voided' : 'Recorded') | t }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-6 opacity-60">{{ 'No expenditures recorded under this VOT.' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="space-y-2">
+          @for (tr of report.transfers; track tr.id) {
+            <div class="rounded-lg border border-base-200 p-3 flex justify-between items-center gap-3">
+              <div>
+                <div class="font-medium text-sm">{{ tr.source_label }} → {{ tr.destination_label }}</div>
+                <div class="text-xs opacity-60">{{ tr.reason }} · {{ tr.actor_name }}</div>
+              </div>
+              <strong class="text-sm whitespace-nowrap">{{ tr.amount | money: 'MYR' : 'RM ' }}</strong>
+            </div>
+          } @empty {
+            <p class="text-center py-6 opacity-60 text-sm">{{ 'No transfers recorded.' | t }}</p>
+          }
+        </div>
+      }
+    } @else if (kind() === 'sector' && sectorData(); as report) {
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Allocated Budget' | t }}</div>
+          <div class="stat-value text-lg">{{ report.allocation.amount | money: 'MYR' : 'RM ' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Approved Commitments' | t }}</div>
+          <div class="stat-value text-lg text-warning">{{ report.allocation.spent_amount | money: 'MYR' : 'RM ' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Actual Paid' | t }}</div>
+          <div class="stat-value text-lg text-success">{{ report.allocation.paid_amount | money: 'MYR' : 'RM ' }}</div>
+        </div>
+        <div class="stat bg-base-200/50 rounded-xl p-3">
+          <div class="stat-title text-xs">{{ 'Available Balance' | t }}</div>
+          <div class="stat-value text-lg">{{ report.allocation.remaining_amount | money: 'MYR' : 'RM ' }}</div>
+          <div class="stat-desc text-xs">{{ report.allocation.utilization_percent }}% {{ 'utilized' | t }}</div>
+        </div>
+      </div>
+
+      @if (monthlyChartOption(); as mOpt) {
+        <div class="rounded-xl border border-base-200 p-3">
+          <h4 class="font-semibold text-sm mb-2">{{ 'Monthly Expenditure' | t }}</h4>
+          <app-echart [option]="mOpt" height="220px"></app-echart>
+        </div>
+      }
+
+      <div role="tablist" class="tabs tabs-bordered">
+        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'applications'" (click)="tab.set('applications')">
+          {{ 'Applications' | t }} ({{ report.applications.length }})
+        </button>
+        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'expenditures'" (click)="tab.set('expenditures')">
+          {{ 'Expenditures' | t }} ({{ report.expenditures.length }})
+        </button>
+        <button type="button" role="tab" class="tab" [class.tab-active]="tab() === 'transfers'" (click)="tab.set('transfers')">
+          {{ 'Transfers' | t }} ({{ report.transfers.length }})
+        </button>
+      </div>
+
+      @if (tab() === 'applications') {
+        <div class="overflow-x-auto">
+          <table class="table table-zebra table-sm">
+            <thead>
+              <tr>
+                <th>{{ 'Application' | t }}</th>
+                <th class="text-right">{{ 'Requested' | t }}</th>
+                <th class="text-right">{{ 'Paid' | t }}</th>
+                <th class="text-right">{{ 'Remaining' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (app of report.applications; track app.id) {
+                <tr>
+                  <td>
+                    <div class="font-medium">{{ app.title }}</div>
+                    <div class="text-xs opacity-60">{{ app.application_number }} @if (app.applicant_name) { · {{ app.applicant_name }} }</div>
+                  </td>
+                  <td class="text-right">{{ app.requested_amount | money: 'MYR' : 'RM ' }}</td>
+                  <td class="text-right text-success">{{ app.paid_amount | money: 'MYR' : 'RM ' }}</td>
+                  <td class="text-right">{{ app.remaining_amount | money: 'MYR' : 'RM ' }}</td>
+                  <td>
+                    <span class="badge badge-xs capitalize" [class.badge-success]="app.status === 'approved'" [class.badge-warning]="app.status === 'pending'" [class.badge-error]="app.status === 'rejected'">
+                      {{ app.status | t }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-6 opacity-60">{{ 'No fund applications found.' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (tab() === 'expenditures') {
+        <div class="overflow-x-auto">
+          <table class="table table-zebra table-sm">
+            <thead>
+              <tr>
+                <th>{{ 'Date & Reference' | t }}</th>
+                <th>{{ 'Activity / Payee' | t }}</th>
+                <th>{{ 'Application' | t }}</th>
+                <th class="text-right">{{ 'Amount' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (exp of report.expenditures; track exp.id) {
+                <tr [class.opacity-60]="!!exp.voided_at">
+                  <td class="text-xs">
+                    <div>{{ exp.paid_on }}</div>
+                    <div class="opacity-60">{{ exp.reference }}</div>
+                  </td>
+                  <td>
+                    <div class="font-medium text-xs">{{ exp.activity }}</div>
+                    <div class="text-xs opacity-60">{{ exp.payee }} · PV {{ exp.voucher_number }}</div>
+                  </td>
+                  <td class="text-xs">{{ exp.application_number || '—' }}</td>
+                  <td class="text-right font-medium">{{ exp.amount | money: 'MYR' : 'RM ' }}</td>
+                  <td>
+                    <span class="badge badge-xs" [class.badge-error]="!!exp.voided_at" [class.badge-success]="!exp.voided_at">
+                      {{ (exp.voided_at ? 'Voided' : 'Recorded') | t }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-6 opacity-60">{{ 'No expenditures recorded for this department allocation.' | t }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="space-y-2">
+          @for (tr of report.transfers; track tr.id) {
+            <div class="rounded-lg border border-base-200 p-3 flex justify-between items-center gap-3">
+              <div>
+                <div class="font-medium text-sm">{{ tr.source_label }} → {{ tr.destination_label }}</div>
+                <div class="text-xs opacity-60">{{ tr.reason }} · {{ tr.actor_name }}</div>
+              </div>
+              <strong class="text-sm whitespace-nowrap">{{ tr.amount | money: 'MYR' : 'RM ' }}</strong>
+            </div>
+          } @empty {
+            <p class="text-center py-6 opacity-60 text-sm">{{ 'No transfers recorded.' | t }}</p>
+          }
+        </div>
+      }
+    }
+
+    <div class="modal-action">
+      <button type="button" class="btn btn-sm" (click)="close()">{{ 'Close' | t }}</button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <button type="button" (click)="close()">{{ 'Close' | t }}</button>
+  </form>
+</dialog>

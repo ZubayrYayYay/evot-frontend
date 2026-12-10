@@ -81,9 +81,20 @@ describe('AuthService', () => {
     expect(service.hasPermission('view_sector_management')).toBe(true);
     expect(service.hasPermission('delete_sector_management')).toBe(false);
     expect(service.canVisit('/sector-management')).toBe(true);
+    expect(service.canVisit('/expenditures')).toBe(false);
     expect(service.canVisit('/user-management/edit-user/12')).toBe(false);
     expect(service.canVisit('/profile')).toBe(true);
     expect(service.landing()).toBe('/sector-management');
+  });
+  it('allows visiting expenditure routes only with view_expenditure permission', () => {
+    service.user.set({
+      ...user,
+      role: { id: 2, name: 'Finance' },
+      permissions: ['view_expenditure'],
+    });
+    expect(service.canVisit('/expenditures')).toBe(true);
+    expect(service.canVisit('/mobile/others/expenditures')).toBe(true);
+    expect(service.landing()).toBe('/expenditures');
   });
   it('restores the account language when the session is loaded', () => {
     service.refreshUser().subscribe();
