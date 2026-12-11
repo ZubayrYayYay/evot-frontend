@@ -17,10 +17,17 @@ export class SectorAllocationService {
     };
   }
 
-  getSectorAllocations(page: number = 1, limit: number = 10, search: string = '', votAllocationId: string = ''): Observable<any> {
+  getSectorAllocations(
+    page: number = 1,
+    limit: number = 10,
+    search: string = '',
+    votAllocationId: string = '',
+    sectorId: string = '',
+  ): Observable<any> {
     let params = new HttpParams().set('page', page.toString()).set('limit', limit.toString());
     if (search) params = params.set('search', search);
     if (votAllocationId) params = params.set('vot_allocation_id', votAllocationId);
+    if (sectorId) params = params.set('sector_id', sectorId);
 
     return this.http.get<any>(this.apiUrl, { params, ...this.getHeaders() });
   }

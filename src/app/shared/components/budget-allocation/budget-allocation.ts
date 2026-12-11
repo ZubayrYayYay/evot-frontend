@@ -70,9 +70,11 @@ export class BudgetAllocation implements OnInit {
   readonly rows = signal<AllocationRow[]>([]);
   readonly parents = signal<BudgetParent[]>([]);
   readonly departmentOptions = signal<{ id: number; name: string }[]>([]);
+  readonly filterDepartments = signal<{ id: number; name: string; shortform?: string }[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
   readonly filter = signal('');
+  readonly sectorFilter = signal('');
   readonly search = new FormControl('', { nonNullable: true });
   readonly loading = signal(true);
   readonly optionsLoading = signal(true);
@@ -179,6 +181,7 @@ export class BudgetAllocation implements OnInit {
                 10,
                 this.search.value.trim(),
                 this.filter(),
+                this.sectorFilter(),
               );
           return request.pipe(
             catchError((e) => {
@@ -254,9 +257,26 @@ export class BudgetAllocation implements OnInit {
           ? (params.get('master_fund_id') ?? '')
           : (params.get('preselected_vot_id') ?? params.get('votId') ?? ''),
       );
+      if (!this.isVot) {
+        const defaultSectorId = this.auth.user()?.sector?.id
+          ? String(this.auth.user()!.sector!.id)
+          : '';
+        this.sectorFilter.set(params.get('sector_id') ?? defaultSectorId);
+      }
       this.page.set(1);
       this.load();
     });
+    if (!this.isVot) {
+      this.auth
+        .getSectors()
+        .pipe(
+          catchError(() => of([])),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((rows) => {
+          this.filterDepartments.set(rows ?? []);
+        });
+    }
     this.loadOptions();
   }
   private toRow(r: any): AllocationRow {
@@ -288,9 +308,17 @@ export class BudgetAllocation implements OnInit {
     this.page.set(1);
     this.load();
   }
+  changeSectorFilter(value: string) {
+    this.sectorFilter.set(value);
+    this.page.set(1);
+    this.load();
+  }
   clearFilters() {
     this.search.setValue('', { emitEvent: false });
-    this.changeFilter('');
+    this.filter.set('');
+    this.sectorFilter.set('');
+    this.page.set(1);
+    this.load();
   }
   changePage(value: number) {
     if (value >= 1 && value <= this.totalPages && !this.loading()) {

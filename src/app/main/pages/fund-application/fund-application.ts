@@ -39,9 +39,11 @@ export class FundApplication {
   @ViewChild('fileInput', { static: true }) fileInput!: ElementRef<HTMLInputElement>;
   readonly applications = signal<ApplicationRecord[]>([]);
   readonly pools = signal<BudgetParent[]>([]);
+  readonly departments = signal<{ id: number; name: string; shortform?: string }[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
   readonly status = signal('');
+  readonly sectorId = signal('');
   readonly search = new FormControl('', { nonNullable: true });
   readonly loading = signal(true);
   readonly poolsLoading = signal(true);
@@ -79,6 +81,15 @@ export class FundApplication {
     return (
       this.auth.hasPermission('approve_fund_application') ||
       this.auth.hasPermission('reject_fund_application')
+    );
+  }
+  get canApplyAnyDepartment() {
+    return this.auth.hasPermission('apply_any_fund_application');
+  }
+  get canCreateApplication() {
+    return (
+      this.auth.hasPermission('create_fund_application') &&
+      (this.canApplyAnyDepartment || !!this.auth.user()?.sector?.id)
     );
   }
   get totalPages() {
@@ -122,13 +133,32 @@ export class FundApplication {
     );
   }
   ngOnInit() {
+    const userSectorId = this.auth.user()?.sector?.id;
+    if (userSectorId) {
+      this.sectorId.set(String(userSectorId));
+    }
+    this.auth
+      .getSectors()
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((rows) => {
+        this.departments.set(rows ?? []);
+      });
     this.reload
       .pipe(
         switchMap(() => {
           this.loading.set(true);
           this.listError.set('');
           return this.service
-            .getApplications(this.page(), 10, this.search.value.trim(), this.status())
+            .getApplications(
+              this.page(),
+              10,
+              this.search.value.trim(),
+              this.status(),
+              this.sectorId(),
+            )
             .pipe(
               catchError((e) => {
                 this.listError.set(
@@ -150,9 +180,15 @@ export class FundApplication {
         switchMap(() => {
           this.poolsLoading.set(true);
           this.poolsError.set('');
+          const scopedSectorId = !this.canApplyAnyDepartment
+            ? String(this.auth.user()?.sector?.id ?? '')
+            : '';
+          if (!this.canApplyAnyDepartment && !scopedSectorId) {
+            return of([]);
+          }
           return allBudgetOptions<any>((page) =>
             this.allocations
-              .getSectorAllocations(page, 100)
+              .getSectorAllocations(page, 100, '', '', scopedSectorId)
               .pipe(map((r) => ({ items: r.allocations, total: r.total }))),
           ).pipe(
             catchError((e) => {
@@ -188,7 +224,7 @@ export class FundApplication {
     this.reload.next();
   }
   loadPools() {
-    if (this.auth.hasPermission('create_fund_application')) this.reloadPools.next();
+    if (this.canCreateApplication) this.reloadPools.next();
     else this.poolsLoading.set(false);
   }
   changeStatus(value: string) {
@@ -196,9 +232,17 @@ export class FundApplication {
     this.page.set(1);
     this.load();
   }
+  changeSector(value: string) {
+    this.sectorId.set(value);
+    this.page.set(1);
+    this.load();
+  }
   clearFilters() {
     this.search.setValue('', { emitEvent: false });
-    this.changeStatus('');
+    this.status.set('');
+    this.sectorId.set('');
+    this.page.set(1);
+    this.load();
   }
   changePage(value: number) {
     if (value >= 1 && value <= this.totalPages && !this.loading()) {
@@ -210,7 +254,7 @@ export class FundApplication {
     return this.statusOptions.find((s) => s.value === value)?.label ?? value;
   }
   openSubmitModal() {
-    if (!this.auth.hasPermission('create_fund_application')) return;
+    if (!this.canCreateApplication) return;
     this.formError.set('');
     this.removeFile();
     this.applicationForm.controls.requested_amount.setValidators(

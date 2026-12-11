@@ -8,7 +8,9 @@ h2 { font-size: 1.2rem; font-weight: 700; }
 .flow { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; font-size: .875rem; }
 .flow a { text-decoration: underline; text-underline-offset: 3px; }
 .flow strong { padding: .35rem .65rem; border-radius: .5rem; background: var(--color-base-200); }
-.filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 1rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.filters > .field { flex: 1 1 13rem; }
+.filters > .btn { flex: 0 0 auto; white-space: nowrap; }
 .field { align-content: start; display: grid; gap: .4rem; font-size: .875rem; min-width: 0; }
 .field > span:first-child { font-weight: 600; }
 .field .input, .field .select, .field .textarea { width: 100%; min-width: 0; }
@@ -38,4 +40,4 @@ h2 { font-size: 1.2rem; font-weight: 700; }
 .status-approved { background: var(--color-success); color: var(--color-success-content); }
 .status-rejected { background: var(--color-error); color: var(--color-error-content); }
 @media (max-width: 900px) { .desktop-list { display: none; } .mobile-list { display: block; } }
-@media (max-width: 600px) { .filters, .form-grid { grid-template-columns: minmax(0, 1fr); } .panel { padding: 1rem; } .page-heading > .btn { width: 100%; } h1 { font-size: 1.5rem; } }
+@media (max-width: 600px) { .filters > .field, .filters > .btn { flex: 1 1 100%; } .form-grid { grid-template-columns: minmax(0, 1fr); } .panel { padding: 1rem; } .page-heading > .btn { width: 100%; } h1 { font-size: 1.5rem; } }
