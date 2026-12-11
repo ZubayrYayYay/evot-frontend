@@ -14,6 +14,7 @@ describe('Fund application workflow', () => {
     TestBed.inject(AuthService).user.set({id: 1, name: 'Admin', email: 'test@example.test', status: 'active', role: {id: 1, name: 'Super Admin'}, sector: null});
     const fixture = TestBed.createComponent(FundApplication); fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url === '/api/auth/sectors').flush([]);
     http.expectOne(r => r.url === '/api/fund-applications').flush({applications: [app], total: 12});
     http.expectOne(r => r.url === '/api/sector-allocations').flush({allocations: [pool], total: 1});
     fixture.detectChanges(); return fixture;
@@ -60,6 +61,7 @@ describe('Fund application workflow', () => {
   });
   it('shows a retryable loading failure instead of a false empty state', () => {
     const fixture = TestBed.createComponent(FundApplication); fixture.detectChanges(); const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url === '/api/auth/sectors').flush([]);
     http.expectOne(r => r.url === '/api/fund-applications').flush({}, {status: 503, statusText: 'Unavailable'});
     http.expectNone(r => r.url === '/api/sector-allocations'); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Could not load applications');

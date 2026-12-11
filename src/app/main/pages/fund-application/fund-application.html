@@ -6,9 +6,11 @@
         {{ 'Request funds from a department budget and follow each decision.' | t }}
       </p>
     </div>
-    <button class="btn btn-primary" *appCan="'create_fund_application'" (click)="openSubmitModal()">
-      {{ '+ New application' | t }}
-    </button>
+    @if (canCreateApplication) {
+      <button class="btn btn-primary" (click)="openSubmitModal()">
+        {{ '+ New application' | t }}
+      </button>
+    }
   </header>
   <section class="panel">
     <div class="flow">
@@ -57,9 +59,23 @@
             <option [value]="option.value">{{ option.label | t }}</option>
           }
         </select></label
+      ><label class="field"
+        ><span>{{ 'Department' | t }}</span
+        ><select
+          class="select"
+          [value]="sectorId()"
+          (change)="changeSector($any($event.target).value)"
+        >
+          <option value="" [selected]="!sectorId()">{{ 'All departments' | t }}</option>
+          @for (dept of departments(); track dept.id) {
+            <option [value]="dept.id" [selected]="sectorId() === '' + dept.id">
+              {{ dept.shortform ? dept.shortform + ' - ' + dept.name : dept.name }}
+            </option>
+          }
+        </select></label
       ><button
         class="btn btn-ghost"
-        [disabled]="!search.value && !status()"
+        [disabled]="!search.value && !status() && !sectorId()"
         (click)="clearFilters()"
       >
         {{ 'Clear filters' | t }}
@@ -77,22 +93,22 @@
     } @else if (!applications().length) {
       <div class="state">
         <h2>
-          {{ (search.value || status() ? 'No matching applications' : 'No applications yet') | t }}
+          {{ (search.value || status() || sectorId() ? 'No matching applications' : 'No applications yet') | t }}
         </h2>
         <p class="muted">
           {{
-            (search.value || status()
+            (search.value || status() || sectorId()
               ? 'Try another title, reference or status.'
               : 'Choose a department budget to start your first request.'
             ) | t
           }}
         </p>
-        @if (search.value || status() || auth.hasPermission('create_fund_application')) {
+        @if (search.value || status() || sectorId() || canCreateApplication) {
           <button
             class="btn btn-outline"
-            (click)="search.value || status() ? clearFilters() : openSubmitModal()"
+            (click)="search.value || status() || sectorId() ? clearFilters() : openSubmitModal()"
           >
-            {{ (search.value || status() ? 'Clear filters' : 'New application') | t }}
+            {{ (search.value || status() || sectorId() ? 'Clear filters' : 'New application') | t }}
           </button>
         }
       </div>

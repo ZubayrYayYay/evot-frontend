@@ -87,10 +87,27 @@
           }
         </select></label
       >
+      @if (!isVot) {
+        <label class="field"
+          ><span>{{ 'Department' | t }}</span
+          ><select
+            class="select"
+            [value]="sectorFilter()"
+            (change)="changeSectorFilter($any($event.target).value)"
+          >
+            <option value="" [selected]="!sectorFilter()">{{ 'All departments' | t }}</option>
+            @for (dept of filterDepartments(); track dept.id) {
+              <option [value]="dept.id" [selected]="sectorFilter() === '' + dept.id">
+                {{ dept.shortform ? dept.shortform + ' - ' + dept.name : dept.name }}
+              </option>
+            }
+          </select></label
+        >
+      }
       <button
         class="btn btn-ghost"
         (click)="clearFilters()"
-        [disabled]="!filter() && !search.value"
+        [disabled]="!filter() && !search.value && (isVot || !sectorFilter())"
       >
         {{ 'Clear filters' | t }}
       </button>
@@ -107,11 +124,11 @@
     } @else if (!rows().length) {
       <div class="state">
         <h2>
-          {{ (search.value || filter() ? 'No matching allocations' : 'No allocations yet') | t }}
+          {{ (search.value || filter() || (!isVot && sectorFilter()) ? 'No matching allocations' : 'No allocations yet') | t }}
         </h2>
         <p class="muted">
           {{
-            (search.value || filter()
+            (search.value || filter() || (!isVot && sectorFilter())
               ? 'Try another search or clear your filters.'
               : isVot
                 ? 'Create a master fund first, then assign an amount to a VOT category.'
