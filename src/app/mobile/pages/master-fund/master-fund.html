@@ -6,7 +6,18 @@
       <h1 class="text-lg font-black tracking-tight">Dana Induk</h1>
       <p class="text-[11px] text-base-content/70">Kawalan siling dana utama (Master Fund)</p>
     </div>
-    <span class="badge badge-accent badge-sm font-bold font-mono text-xs">FY 2026</span>
+    <select
+      class="select select-xs select-bordered font-bold font-mono"
+      [value]="selectedYear"
+      (change)="changeYear($any($event.target).value)"
+      aria-label="Tahun Kewangan"
+    >
+      @for (fy of financialYears; track fy.year) {
+        <option [value]="fy.year">
+          FY {{ fy.year }}@if (fy.is_current) { (Semasa)} @else if (fy.status === 'locked') { (Dikunci)} @else if (fy.status === 'closed') { (Ditutup)}
+        </option>
+      }
+    </select>
   </div>
 
   @if (successMessage) {
@@ -81,7 +92,13 @@
         <div class="grid grid-cols-2 gap-2">
           <fieldset class="fieldset">
             <legend class="fieldset-legend">Tahun Fiskal</legend>
-            <input type="number" formControlName="fiscal_year" class="input input-sm input-bordered w-full font-mono font-bold" />
+            <select formControlName="fiscal_year" class="select select-sm select-bordered w-full font-mono font-bold">
+              @for (fy of financialYears; track fy.year) {
+                <option [ngValue]="fy.year" [disabled]="fy.status !== 'active'">
+                  {{ fy.year }}@if (fy.is_current) { (Semasa)} @else if (fy.status === 'locked') { (Dikunci)} @else if (fy.status === 'closed') { (Ditutup)}
+                </option>
+              }
+            </select>
           </fieldset>
 
           <fieldset class="fieldset">

@@ -1,7 +1,12 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule, CurrencyPipe } from '@angular/common';
+import { catchError, of } from 'rxjs';
 import { MasterFundService } from '../../../shared/services/master-fund.service';
+import {
+  FinancialYearOption,
+  FinancialYearService,
+} from '../../../shared/services/financial-year.service';
 
 @Component({
   selector: 'app-master-fund',
@@ -13,10 +18,13 @@ import { MasterFundService } from '../../../shared/services/master-fund.service'
 })
 export class MasterFund implements OnInit {
   private fundService = inject(MasterFundService);
+  private financialYearService = inject(FinancialYearService);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
 
   fundsList: any[] = [];
+  financialYears: FinancialYearOption[] = [];
+  selectedYear = '';
   fundForm!: FormGroup;
 
   totalSiling = 0;
@@ -30,25 +38,50 @@ export class MasterFund implements OnInit {
 
   ngOnInit(): void {
     this.initForm();
-    this.loadFunds();
+    this.financialYearService
+      .getOptions()
+      .pipe(catchError(() => of({ years: [] })))
+      .subscribe(({ years }) => {
+        this.financialYears = years ?? [];
+        const activeYear = this.defaultActiveYear();
+        if (activeYear !== null) {
+          this.selectedYear = String(activeYear);
+          this.fundForm.patchValue({ fiscal_year: activeYear });
+        }
+        this.loadFunds();
+      });
+  }
+
+  defaultActiveYear(): number | null {
+    return (
+      this.financialYears.find((y) => y.is_current && y.status === 'active')?.year ??
+      this.financialYears.find((y) => y.status === 'active')?.year ??
+      this.financialYears.find((y) => y.is_current)?.year ??
+      this.financialYears[0]?.year ??
+      null
+    );
   }
 
   initForm(): void {
-    const currentYear = new Date().getFullYear();
     this.fundForm = this.fb.group({
       code: ['', [Validators.required]],
       name: ['', [Validators.required, Validators.minLength(3)]],
       source: ['', [Validators.required]],
       total_amount: ['', [Validators.required, Validators.min(0)]],
-      fiscal_year: [currentYear, [Validators.required, Validators.min(2000)]],
+      fiscal_year: [null, [Validators.required, Validators.min(1901)]],
       description: [''],
       status: ['active', [Validators.required]]
     });
   }
 
+  changeYear(year: string): void {
+    this.selectedYear = year;
+    this.loadFunds();
+  }
+
   loadFunds(): void {
     this.isLoading = true;
-    this.fundService.getFunds(1, 100, '').subscribe({
+    this.fundService.getFunds(1, 100, '', this.selectedYear).subscribe({
       next: (response: any) => {
         this.fundsList = response.funds || [];
         this.calculateTotals();
@@ -79,13 +112,18 @@ export class MasterFund implements OnInit {
 
     this.isLoading = true;
     this.errorMessage = null;
-    const payload = this.fundForm.value;
+    const payload = {
+      ...this.fundForm.value,
+      fiscal_year: Number(this.fundForm.value.fiscal_year),
+    };
 
     this.fundService.createFund(payload).subscribe({
       next: () => {
         this.successMessage = 'Dana utama berjaya ditambah!';
-        const currentYear = new Date().getFullYear();
-        this.fundForm.reset({ fiscal_year: currentYear, status: 'active' });
+        if (String(payload.fiscal_year) !== this.selectedYear) {
+          this.selectedYear = String(payload.fiscal_year);
+        }
+        this.fundForm.reset({ fiscal_year: this.defaultActiveYear(), status: 'active' });
         this.loadFunds();
         this.isLoading = false;
         setTimeout(() => {

@@ -18,6 +18,10 @@ import {
   MasterFundRecord,
   MasterFundService,
 } from '../../../shared/services/master-fund.service';
+import {
+  FinancialYearOption,
+  FinancialYearService,
+} from '../../../shared/services/financial-year.service';
 import { AuthService } from '../../../shared/services/auth.service';
 import { signedMoneyPattern } from '../../../shared/budget-ui';
 
@@ -29,6 +33,7 @@ import { signedMoneyPattern } from '../../../shared/budget-ui';
 })
 export class MasterFund implements OnInit {
   private fundService = inject(MasterFundService);
+  private financialYearService = inject(FinancialYearService);
   readonly auth = inject(AuthService);
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
@@ -37,6 +42,7 @@ export class MasterFund implements OnInit {
   @ViewChild('fundDialog', { static: true }) fundDialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('deleteDialog', { static: true }) deleteDialog!: ElementRef<HTMLDialogElement>;
   readonly response = signal<FundListResponse | null>(null);
+  readonly financialYears = signal<FinancialYearOption[]>([]);
   readonly loading = signal(true);
   readonly listError = signal('');
   readonly formError = signal('');
@@ -59,10 +65,11 @@ export class MasterFund implements OnInit {
       '',
       [Validators.required, Validators.min(0), Validators.pattern(/^\d+(\.\d{1,2})?$/)],
     ],
-    fiscal_year: [
-      new Date().getFullYear(),
-      [Validators.required, Validators.min(1901), Validators.max(2155)],
-    ],
+    fiscal_year: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(1901),
+      Validators.max(2155),
+    ]),
     description: [''],
     status: ['active', Validators.required],
   });
@@ -80,6 +87,61 @@ export class MasterFund implements OnInit {
   }
   get allocationLink() {
     return this.router.url.startsWith('/mobile') ? '/mobile/vot-allocation' : '/allocation/vot';
+  }
+  get defaultYearValue(): string {
+    const active = this.defaultActiveYear();
+    return active !== null ? String(active) : '';
+  }
+  get filterYears(): FinancialYearOption[] {
+    const configured = this.financialYears();
+    if (configured.length > 0) return configured;
+    return (this.response()?.years ?? []).map((year) => ({
+      id: year,
+      year,
+      name: `FY ${year}`,
+      status: 'active' as const,
+      is_current: false,
+      starts_on: `${year}-01-01`,
+      ends_on: `${year}-12-31`,
+    }));
+  }
+  get formFinancialYears(): FinancialYearOption[] {
+    const years = [...this.filterYears];
+    const editingFund = this.editing();
+    if (editingFund) {
+      const editYear = Number(editingFund.fiscal_year);
+      if (!years.some((item) => item.year === editYear)) {
+        years.push({
+          id: editYear,
+          year: editYear,
+          name: `FY ${editYear}`,
+          status: 'active',
+          is_current: false,
+          starts_on: `${editYear}-01-01`,
+          ends_on: `${editYear}-12-31`,
+        });
+        years.sort((a, b) => b.year - a.year);
+      }
+    }
+    return years;
+  }
+  get hasActiveFilters(): boolean {
+    return Boolean(this.search.value.trim() || this.status());
+  }
+  get canClearFilters(): boolean {
+    return (
+      this.hasActiveFilters ||
+      (this.defaultYearValue !== '' && this.year() !== this.defaultYearValue)
+    );
+  }
+  defaultActiveYear(years = this.financialYears()): number | null {
+    return (
+      years.find((y) => y.is_current && y.status === 'active')?.year ??
+      years.find((y) => y.status === 'active')?.year ??
+      years.find((y) => y.is_current)?.year ??
+      years[0]?.year ??
+      null
+    );
   }
 
   ngOnInit() {
@@ -119,7 +181,22 @@ export class MasterFund implements OnInit {
         this.page.set(1);
         this.loadFunds();
       });
-    this.loadFunds();
+    this.financialYearService
+      .getOptions()
+      .pipe(
+        catchError(() => of({ years: [] })),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ years }) => {
+        const list = years ?? [];
+        this.financialYears.set(list);
+        const activeYear = this.defaultActiveYear(list);
+        if (activeYear !== null) {
+          this.year.set(String(activeYear));
+          this.fundForm.controls.fiscal_year.setValue(activeYear);
+        }
+        this.loadFunds();
+      });
   }
   loadFunds() {
     this.reload.next();
@@ -136,7 +213,7 @@ export class MasterFund implements OnInit {
   }
   clearFilters() {
     this.search.setValue('', { emitEvent: false });
-    this.year.set('');
+    this.year.set(this.defaultYearValue);
     this.status.set('');
     this.page.set(1);
     this.loadFunds();
@@ -166,7 +243,7 @@ export class MasterFund implements OnInit {
       name: '',
       source: '',
       total_amount: '',
-      fiscal_year: this.year() ? Number(this.year()) : new Date().getFullYear(),
+      fiscal_year: this.defaultActiveYear(),
       description: '',
       status: 'active',
     });
@@ -208,7 +285,11 @@ export class MasterFund implements OnInit {
     this.formError.set('');
     this.success.set('');
     const fund = this.editing();
-    const payload = this.fundForm.getRawValue();
+    const raw = this.fundForm.getRawValue();
+    const payload = {
+      ...raw,
+      fiscal_year: Number(raw.fiscal_year),
+    };
     const request = fund
       ? this.fundService.updateFund(fund.id, payload)
       : this.fundService.createFund(payload);
@@ -217,6 +298,10 @@ export class MasterFund implements OnInit {
         this.saving.set(false);
         this.closeModal();
         this.success.set(fund ? 'Fund updated successfully.' : 'Fund created successfully.');
+        if (!fund && String(payload.fiscal_year) !== this.year()) {
+          this.year.set(String(payload.fiscal_year));
+          this.page.set(1);
+        }
         this.loadFunds();
       },
       error: (error) => {

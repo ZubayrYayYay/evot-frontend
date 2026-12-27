@@ -1136,5 +1136,6 @@
   "Enable expenditure module": "Aktifkan modul perbelanjaan",
   "When disabled, the Expenditure menu, payment recording, and disbursement summaries are hidden across all accounts.": "Apabila dinyahaktifkan, menu Perbelanjaan, perekodan bayaran dan ringkasan pembayaran akan disembunyikan untuk semua akaun.",
   "Expenditure module enabled.": "Modul perbelanjaan telah diaktifkan.",
-  "Expenditure module disabled.": "Modul perbelanjaan telah dinyahaktifkan."
+  "Expenditure module disabled.": "Modul perbelanjaan telah dinyahaktifkan.",
+  "No financial years available. Create one first.": "Tiada tahun kewangan tersedia. Cipta satu terlebih dahulu."
 }
