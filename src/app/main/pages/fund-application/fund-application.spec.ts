@@ -7,6 +7,11 @@ import { FundApplication } from './fund-application';
 
 const app = { id: 1, application_number: 'APP-TEST', title: 'Training materials', justification: 'For new staff', requested_amount: '100', status: 'pending' as const, created_at: '2026-10-09T00:00:00Z' };
 const pool = { id: 2, amount: '500', spent_amount: '100', remaining_amount: '400', sector: {name: 'Training'}, vot_allocation: {vot_code: 'V21000', name: 'Travel', master_fund: {fiscal_year: 2026}} };
+const yearOptions = {
+  years: [
+    { id: 2, year: 2026, name: 'FY 2026', status: 'active' as const, is_current: true, starts_on: '2026-01-01', ends_on: '2026-12-31' },
+  ],
+};
 describe('Fund application workflow', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [FundApplication], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }));
   afterEach(() => TestBed.inject(HttpTestingController).verify({ignoreCancelled: true}));
@@ -15,8 +20,9 @@ describe('Fund application workflow', () => {
     const fixture = TestBed.createComponent(FundApplication); fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(r => r.url === '/api/auth/sectors').flush([]);
-    http.expectOne(r => r.url === '/api/fund-applications').flush({applications: [app], total: 12});
-    http.expectOne(r => r.url === '/api/sector-allocations').flush({allocations: [pool], total: 1});
+    http.expectOne('/api/financial-years/options').flush(yearOptions);
+    http.expectOne(r => r.url === '/api/fund-applications' && r.params.get('fiscal_year') === '2026').flush({applications: [app], total: 12});
+    http.expectOne(r => r.url === '/api/sector-allocations' && r.params.get('fiscal_year') === '2026').flush({allocations: [pool], total: 1});
     fixture.detectChanges(); return fixture;
   }
   it('uses verified session roles and requires an explicit decision before review', () => {
@@ -62,6 +68,7 @@ describe('Fund application workflow', () => {
   it('shows a retryable loading failure instead of a false empty state', () => {
     const fixture = TestBed.createComponent(FundApplication); fixture.detectChanges(); const http = TestBed.inject(HttpTestingController);
     http.expectOne(r => r.url === '/api/auth/sectors').flush([]);
+    http.expectOne('/api/financial-years/options').flush(yearOptions);
     http.expectOne(r => r.url === '/api/fund-applications').flush({}, {status: 503, statusText: 'Unavailable'});
     http.expectNone(r => r.url === '/api/sector-allocations'); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Could not load applications');

@@ -9,7 +9,11 @@ export class SectorAllocationService {
   private http = inject(HttpClient);
   private apiUrl = '/api/sector-allocations';
 
-  getSourceOptions(): Observable<any[]> { return this.http.get<any[]>(this.apiUrl + '/sources'); }
+  getSourceOptions(fiscalYear: string = ''): Observable<any[]> {
+    let params = new HttpParams();
+    if (fiscalYear) params = params.set('fiscal_year', fiscalYear);
+    return this.http.get<any[]>(this.apiUrl + '/sources', { params });
+  }
 
   private getHeaders() {
     return {
@@ -23,11 +27,13 @@ export class SectorAllocationService {
     search: string = '',
     votAllocationId: string = '',
     sectorId: string = '',
+    fiscalYear: string = '',
   ): Observable<any> {
     let params = new HttpParams().set('page', page.toString()).set('limit', limit.toString());
     if (search) params = params.set('search', search);
     if (votAllocationId) params = params.set('vot_allocation_id', votAllocationId);
     if (sectorId) params = params.set('sector_id', sectorId);
+    if (fiscalYear) params = params.set('fiscal_year', fiscalYear);
 
     return this.http.get<any>(this.apiUrl, { params, ...this.getHeaders() });
   }

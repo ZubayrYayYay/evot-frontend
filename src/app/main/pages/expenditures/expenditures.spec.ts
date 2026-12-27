@@ -66,7 +66,12 @@ describe('Expenditures page', () => {
     const fixture = TestBed.createComponent(Expenditures);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    const reqs = http.match((r) => r.url === '/api/expenditures/applications');
+    http.expectOne('/api/financial-years/options').flush({
+      years: [
+        { id: 2, year: 2026, name: 'FY 2026', status: 'active', is_current: true, starts_on: '2026-01-01', ends_on: '2026-12-31' },
+      ],
+    });
+    const reqs = http.match((r) => r.url === '/api/expenditures/applications' && r.params.get('fiscal_year') === '2026');
     expect(reqs.length).toBe(2);
     reqs.forEach((req) =>
       req.flush({

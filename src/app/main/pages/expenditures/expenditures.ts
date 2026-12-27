@@ -6,6 +6,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../shared/services/auth.service';
+import {
+  FinancialYearOption,
+  FinancialYearService,
+  pickActiveFinancialYear,
+} from '../../../shared/services/financial-year.service';
 import { OfficialPdfService } from '../../../shared/services/official-pdf.service';
 import { ThemeService } from '../../../shared/services/theme.service';
 import {
@@ -31,6 +36,7 @@ import { allBudgetOptions, budgetError, cents, moneyPattern, signedMoneyPattern 
 })
 export class Expenditures {
   private service = inject(ExpenditureService);
+  private financialYearService = inject(FinancialYearService);
   readonly auth = inject(AuthService);
   private pdf = inject(OfficialPdfService);
   private theme = inject(ThemeService);
@@ -49,6 +55,7 @@ export class Expenditures {
   @ViewChild('voidDialog', { static: true }) voidDialog!: ElementRef<HTMLDialogElement>;
 
   readonly viewMode = signal<'applications' | 'entries'>('applications');
+  readonly financialYears = signal<FinancialYearOption[]>([]);
   readonly year = signal(new Date().getFullYear());
   readonly availableYears = signal<number[]>([new Date().getFullYear()]);
   readonly departments = signal<ExpenditureDepartmentOption[]>([]);
@@ -196,7 +203,8 @@ export class Expenditures {
 
   ngOnInit() {
     const queryYear = Number(this.route.snapshot.queryParamMap.get('year'));
-    if (Number.isInteger(queryYear) && queryYear >= 1901 && queryYear <= 2155) {
+    const hasQueryYear = Number.isInteger(queryYear) && queryYear >= 1901 && queryYear <= 2155;
+    if (hasQueryYear) {
       this.year.set(queryYear);
     }
     const queryAppId = Number(this.route.snapshot.queryParamMap.get('application_id'));
@@ -246,12 +254,12 @@ export class Expenditures {
             },
           );
           this.departments.set(res.departments ?? []);
-          const years = res.years?.length ? res.years : [this.year()];
-          if (!years.includes(this.year())) {
-            this.availableYears.set([this.year(), ...years].sort((a, b) => b - a));
-          } else {
-            this.availableYears.set(years);
-          }
+          const merged = new Set<number>([
+            ...this.financialYears().map((f) => f.year),
+            ...(res.years ?? []),
+            this.year(),
+          ]);
+          this.availableYears.set([...merged].sort((a, b) => b - a));
         }
         this.loading.set(false);
       });
@@ -331,7 +339,23 @@ export class Expenditures {
         this.loadActive();
       });
 
-    this.loadAll();
+    this.financialYearService
+      .getOptions()
+      .pipe(
+        catchError(() => of({ years: [] })),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ years }) => {
+        const list = years ?? [];
+        this.financialYears.set(list);
+        const activeYear = pickActiveFinancialYear(list);
+        if (!hasQueryYear && activeYear !== null) {
+          this.year.set(activeYear);
+        }
+        const merged = new Set<number>([...list.map((f) => f.year), this.year()]);
+        this.availableYears.set([...merged].sort((a, b) => b - a));
+        this.loadAll();
+      });
   }
 
   loadAll() {

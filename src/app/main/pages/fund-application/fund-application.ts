@@ -7,6 +7,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../shared/services/auth.service';
 import { SectorAllocationService } from '../../../shared/services/sector-allocation.service';
+import {
+  FinancialYearOption,
+  FinancialYearService,
+  pickActiveFinancialYear,
+} from '../../../shared/services/financial-year.service';
 import { FundApplicationService } from '../../../shared/services/fund-application.service';
 import {
   ApplicationRecord,
@@ -27,6 +32,7 @@ import {
 export class FundApplication {
   private service = inject(FundApplicationService);
   private allocations = inject(SectorAllocationService);
+  private financialYearService = inject(FinancialYearService);
   readonly auth = inject(AuthService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
@@ -42,6 +48,8 @@ export class FundApplication {
   readonly departments = signal<{ id: number; name: string; shortform?: string }[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
+  readonly financialYears = signal<FinancialYearOption[]>([]);
+  readonly year = signal('');
   readonly status = signal('');
   readonly sectorId = signal('');
   readonly search = new FormControl('', { nonNullable: true });
@@ -105,6 +113,19 @@ export class FundApplication {
       ? '/mobile/others/expenditures'
       : '/expenditures';
   }
+  get defaultYearValue(): string {
+    const active = pickActiveFinancialYear(this.financialYears());
+    return active !== null ? String(active) : '';
+  }
+  get hasActiveFilters(): boolean {
+    return Boolean(this.search.value.trim() || this.status() || this.sectorId());
+  }
+  get canClearFilters(): boolean {
+    return (
+      this.hasActiveFilters ||
+      (this.defaultYearValue !== '' && this.year() !== this.defaultYearValue)
+    );
+  }
   get selectedPool() {
     return this.pools().find(
       (p) => String(p.id) === this.applicationForm.controls.sector_allocation_id.value,
@@ -158,6 +179,7 @@ export class FundApplication {
               this.search.value.trim(),
               this.status(),
               this.sectorId(),
+              this.year(),
             )
             .pipe(
               catchError((e) => {
@@ -188,7 +210,7 @@ export class FundApplication {
           }
           return allBudgetOptions<any>((page) =>
             this.allocations
-              .getSectorAllocations(page, 100, '', '', scopedSectorId)
+              .getSectorAllocations(page, 100, '', '', scopedSectorId, this.year())
               .pipe(map((r) => ({ items: r.allocations, total: r.total }))),
           ).pipe(
             catchError((e) => {
@@ -217,8 +239,22 @@ export class FundApplication {
         this.page.set(1);
         this.load();
       });
-    this.load();
-    this.loadPools();
+    this.financialYearService
+      .getOptions()
+      .pipe(
+        catchError(() => of({ years: [] })),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ years }) => {
+        const list = years ?? [];
+        this.financialYears.set(list);
+        const activeYear = pickActiveFinancialYear(list);
+        if (activeYear !== null) {
+          this.year.set(String(activeYear));
+        }
+        this.load();
+        this.loadPools();
+      });
   }
   load() {
     this.reload.next();
@@ -226,6 +262,12 @@ export class FundApplication {
   loadPools() {
     if (this.canCreateApplication) this.reloadPools.next();
     else this.poolsLoading.set(false);
+  }
+  changeYear(value: string) {
+    this.year.set(value);
+    this.page.set(1);
+    this.load();
+    this.loadPools();
   }
   changeStatus(value: string) {
     this.status.set(value);
@@ -239,10 +281,12 @@ export class FundApplication {
   }
   clearFilters() {
     this.search.setValue('', { emitEvent: false });
+    this.year.set(this.defaultYearValue);
     this.status.set('');
     this.sectorId.set('');
     this.page.set(1);
     this.load();
+    this.loadPools();
   }
   changePage(value: number) {
     if (value >= 1 && value <= this.totalPages && !this.loading()) {
