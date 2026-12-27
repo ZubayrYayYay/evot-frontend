@@ -58,8 +58,13 @@
           {{ (passwordVisible ? 'Hide' : 'Show') | t }}
         </button></span
       ></label
-    ><a class="forgot" routerLink="/forgot-password">{{ 'Forgot password?' | t }}</a
-    ><button class="btn btn-primary w-full" [disabled]="submitting">
+    ><div class="auth-row">
+      <label class="remember-field">
+        <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" formControlName="remember" />
+        <span>{{ 'Remember me for 30 days' | t }}</span>
+      </label>
+      <a class="forgot" routerLink="/forgot-password">{{ 'Forgot password?' | t }}</a>
+    </div><button class="btn btn-primary w-full" [disabled]="submitting">
       {{ (submitting ? 'Signing in…' : 'Sign in') | t }}
     </button>
   </form>

@@ -22,14 +22,47 @@ export class MobileService {
       else if(path.startsWith('/mobile/others/')) void this.router.navigateByUrl('/mobile/others');
       else void this.router.navigateByUrl(this.auth.user() ? this.auth.landing(true) : '/login');
     });
-    if(nativeConfig.firebaseConfigured) {
-      void PushNotifications.addListener('pushNotificationActionPerformed', () => { void this.router.navigate(['/mobile/others/notification']); });
-      void PushNotifications.addListener('pushNotificationReceived', () => { if(this.auth.user()) this.inbox.unread.update(n=>n+1); });
+    if (nativeConfig.firebaseConfigured) {
+      void PushNotifications.createChannel({
+        id: 'applications',
+        name: 'Application updates',
+        importance: 4,
+        visibility: 0,
+      }).catch(() => {});
+      void PushNotifications.addListener('pushNotificationActionPerformed', () => {
+        this.inbox.refresh();
+        void this.router.navigate(['/mobile/others/notification']);
+      });
+      void PushNotifications.addListener('pushNotificationReceived', () => {
+        if (this.auth.user()) {
+          this.inbox.unread.update((n) => n + 1);
+          this.inbox.notifyIncoming();
+          this.inbox.refresh();
+        }
+      });
     }
-    effect(()=>{
-      const user=this.auth.user();
-      if(user && nativeConfig.firebaseConfigured) {
-        this.http.get<{push:boolean}>('/api/notification-preferences').subscribe({next: async p=>{if(p.push && (await PushNotifications.checkPermissions()).receive==='granted') await this.enablePush().catch(()=>{});},error:()=>{}});
+    void App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive && this.auth.user()) this.inbox.refresh();
+    });
+    effect(() => {
+      const user = this.auth.user();
+      if (!user) return;
+      this.inbox.refresh();
+      if (nativeConfig.firebaseConfigured) {
+        const ownerId = user.id;
+        this.http.get<{ push: boolean }>('/api/notification-preferences').subscribe({
+          next: (p) => {
+            if (!p.push || this.auth.user()?.id !== ownerId) return;
+            void this.enablePush().catch(() => {
+              setTimeout(() => {
+                if (this.auth.user()?.id === ownerId) {
+                  void this.enablePush().catch(() => {});
+                }
+              }, 3000);
+            });
+          },
+          error: () => {},
+        });
       }
     });
   }

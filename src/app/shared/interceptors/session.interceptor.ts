@@ -11,7 +11,8 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
     if (request.url.startsWith('/api/') && auth.isLoggedIn() &&
         (error.status === 401 || error.error?.code === 'ACCOUNT_INACTIVE')) {
       auth.user.set(null);
-      auth.runtime.token = null;
+      if (auth.runtime.setToken) auth.runtime.setToken(null);
+      else auth.runtime.token = null;
       void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
     }
     return throwError(() => error);
