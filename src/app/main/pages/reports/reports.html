@@ -7,8 +7,24 @@
   <form class="panel filters" (ngSubmit)="load()">
     <label>
       {{ 'Financial year' | t }}
-      <input class="input" type="number" min="1901" max="2155" required [(ngModel)]="year" name="year"
-        (change)="yearChanged()" [disabled]="loading() || exporting()" />
+      @if (financialYears().length > 0) {
+        <select
+          class="select"
+          [(ngModel)]="year"
+          name="year"
+          (ngModelChange)="yearChanged()"
+          [disabled]="loading() || exporting()"
+        >
+          @for (fy of financialYears(); track fy.year) {
+            <option [ngValue]="fy.year">
+              {{ fy.year }}@if (fy.is_current) { ({{ 'Current' | t }})} @else if (fy.status === 'locked') { ({{ 'Locked' | t }})} @else if (fy.status === 'closed') { ({{ 'Closed' | t }})}
+            </option>
+          }
+        </select>
+      } @else {
+        <input class="input" type="number" min="1901" max="2155" required [(ngModel)]="year" name="year"
+          (change)="yearChanged()" [disabled]="loading() || exporting()" />
+      }
     </label>
     <label>
       {{ 'Activity year (optional)' | t }}

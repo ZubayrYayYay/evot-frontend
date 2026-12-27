@@ -21,11 +21,13 @@ export class FundApplicationService {
     search: string = '',
     status: string = '',
     sectorId: string = '',
+    fiscalYear: string = '',
   ): Observable<any> {
     let params = new HttpParams().set('page', page.toString()).set('limit', limit.toString());
     if (search) params = params.set('search', search);
     if (status) params = params.set('status', status);
     if (sectorId) params = params.set('sector_id', sectorId);
+    if (fiscalYear) params = params.set('fiscal_year', fiscalYear);
 
     return this.http.get<any>(this.apiUrl, { params, ...this.getHeaders() });
   }

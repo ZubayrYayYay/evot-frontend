@@ -1,10 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, catchError, of } from 'rxjs';
 import { budgetError } from '../../../shared/budget-ui';
 import { I18N_IMPORTS, I18n } from '../../../shared/i18n/i18n';
 import { AuthService } from '../../../shared/services/auth.service';
+import {
+  FinancialYearOption,
+  FinancialYearService,
+  pickActiveFinancialYear,
+} from '../../../shared/services/financial-year.service';
 import { OfficialPdfService } from '../../../shared/services/official-pdf.service';
 import { ReportDownload } from '../../../shared/services/report-download.service';
 import { ThemeService } from '../../../shared/services/theme.service';
@@ -86,6 +91,7 @@ const REPORT_MONTHS = [
 })
 export class Reports {
   readonly auth = inject(AuthService);
+  private financialYearService = inject(FinancialYearService);
   private http = inject(HttpClient);
   private download = inject(ReportDownload);
   private pdf = inject(OfficialPdfService);
@@ -93,6 +99,7 @@ export class Reports {
   private i18n = inject(I18n);
   private reportParams = new HttpParams();
   private readonly endpoint = '/api/financial-reports';
+  readonly financialYears = signal<FinancialYearOption[]>([]);
   year = new Date().getFullYear();
   quarter = '';
   activityYear: number | null = null;
@@ -245,7 +252,16 @@ export class Reports {
   });
 
   constructor() {
-    void this.load();
+    this.financialYearService
+      .getOptions()
+      .pipe(catchError(() => of({ years: [] })))
+      .subscribe(({ years }) => {
+        const list = years ?? [];
+        this.financialYears.set(list);
+        const activeYear = pickActiveFinancialYear(list);
+        if (activeYear !== null) this.year = activeYear;
+        void this.load();
+      });
   }
 
   get funds() {

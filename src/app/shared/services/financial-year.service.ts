@@ -41,6 +41,16 @@ export interface FinancialYearListResponse {
   summary: FinancialYearSummary;
 }
 
+export function pickActiveFinancialYear(years: FinancialYearOption[]): number | null {
+  return (
+    years.find((y) => y.is_current && y.status === 'active')?.year ??
+    years.find((y) => y.status === 'active')?.year ??
+    years.find((y) => y.is_current)?.year ??
+    years[0]?.year ??
+    null
+  );
+}
+
 @Injectable({
   providedIn: 'root',
 })

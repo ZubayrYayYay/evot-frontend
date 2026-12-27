@@ -27,6 +27,11 @@ import {
   switchMap,
 } from 'rxjs';
 import { MasterFundService } from '../../services/master-fund.service';
+import {
+  FinancialYearOption,
+  FinancialYearService,
+  pickActiveFinancialYear,
+} from '../../services/financial-year.service';
 import { VotAllocationService } from '../../services/vot-allocation.service';
 import { SectorAllocationService } from '../../services/sector-allocation.service';
 import { SectorService } from '../../services/sector.service';
@@ -56,6 +61,7 @@ export class BudgetAllocation implements OnInit {
     );
   }
   private funds = inject(MasterFundService);
+  private financialYearService = inject(FinancialYearService);
   private vots = inject(VotAllocationService);
   private sectors = inject(SectorAllocationService);
   private departments = inject(SectorService);
@@ -73,6 +79,8 @@ export class BudgetAllocation implements OnInit {
   readonly filterDepartments = signal<{ id: number; name: string; shortform?: string }[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
+  readonly financialYears = signal<FinancialYearOption[]>([]);
+  readonly year = signal('');
   readonly filter = signal('');
   readonly sectorFilter = signal('');
   readonly search = new FormControl('', { nonNullable: true });
@@ -130,6 +138,22 @@ export class BudgetAllocation implements OnInit {
   get applicationLink() {
     return this.mobile ? '/mobile/fund-application' : '/fund-application';
   }
+  get canDeleteText() {
+    return '';
+  }
+  get defaultYearValue(): string {
+    const active = pickActiveFinancialYear(this.financialYears());
+    return active !== null ? String(active) : '';
+  }
+  get hasActiveFilters(): boolean {
+    return Boolean(this.search.value.trim() || this.filter() || (!this.isVot && this.sectorFilter()));
+  }
+  get canClearFilters(): boolean {
+    return (
+      this.hasActiveFilters ||
+      (this.defaultYearValue !== '' && this.year() !== this.defaultYearValue)
+    );
+  }
   get selectedParent() {
     return this.parents().find((p) => String(p.id) === this.form.controls.parent_id.value);
   }
@@ -175,13 +199,20 @@ export class BudgetAllocation implements OnInit {
           this.loading.set(true);
           this.listError.set('');
           const request = this.isVot
-            ? this.vots.getVotAllocations(this.page(), 10, this.search.value.trim(), this.filter())
+            ? this.vots.getVotAllocations(
+                this.page(),
+                10,
+                this.search.value.trim(),
+                this.filter(),
+                this.year(),
+              )
             : this.sectors.getSectorAllocations(
                 this.page(),
                 10,
                 this.search.value.trim(),
                 this.filter(),
                 this.sectorFilter(),
+                this.year(),
               );
           return request.pipe(
             catchError((e) => {
@@ -204,17 +235,17 @@ export class BudgetAllocation implements OnInit {
           this.optionsError.set('');
           const parents = !this.canWrite
             ? this.isVot
-              ? this.vots.getSourceOptions()
-              : this.sectors.getSourceOptions()
+              ? this.vots.getSourceOptions(this.year())
+              : this.sectors.getSourceOptions(this.year())
             : this.isVot
               ? allBudgetOptions<any>((page) =>
                   this.funds
-                    .getFunds(page, 100)
+                    .getFunds(page, 100, '', this.year())
                     .pipe(map((r) => ({ items: r.funds, total: r.total }))),
                 )
               : allBudgetOptions<any>((page) =>
                   this.vots
-                    .getVotAllocations(page, 100)
+                    .getVotAllocations(page, 100, '', '', this.year())
                     .pipe(map((r) => ({ items: r.allocations, total: r.total }))),
                 );
           return forkJoin({
@@ -251,21 +282,36 @@ export class BudgetAllocation implements OnInit {
         this.page.set(1);
         this.load();
       });
-    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      this.filter.set(
-        this.isVot
-          ? (params.get('master_fund_id') ?? '')
-          : (params.get('preselected_vot_id') ?? params.get('votId') ?? ''),
-      );
-      if (!this.isVot) {
-        const defaultSectorId = this.auth.user()?.sector?.id
-          ? String(this.auth.user()!.sector!.id)
-          : '';
-        this.sectorFilter.set(params.get('sector_id') ?? defaultSectorId);
-      }
-      this.page.set(1);
-      this.load();
-    });
+    this.financialYearService
+      .getOptions()
+      .pipe(
+        catchError(() => of({ years: [] })),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ years }) => {
+        const list = years ?? [];
+        this.financialYears.set(list);
+        const activeYear = pickActiveFinancialYear(list);
+        if (activeYear !== null) {
+          this.year.set(String(activeYear));
+        }
+        this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+          this.filter.set(
+            this.isVot
+              ? (params.get('master_fund_id') ?? '')
+              : (params.get('preselected_vot_id') ?? params.get('votId') ?? ''),
+          );
+          if (!this.isVot) {
+            const defaultSectorId = this.auth.user()?.sector?.id
+              ? String(this.auth.user()!.sector!.id)
+              : '';
+            this.sectorFilter.set(params.get('sector_id') ?? defaultSectorId);
+          }
+          this.page.set(1);
+          this.load();
+        });
+        this.loadOptions();
+      });
     if (!this.isVot) {
       this.auth
         .getSectors()
@@ -277,7 +323,6 @@ export class BudgetAllocation implements OnInit {
           this.filterDepartments.set(rows ?? []);
         });
     }
-    this.loadOptions();
   }
   private toRow(r: any): AllocationRow {
     return {
@@ -303,6 +348,13 @@ export class BudgetAllocation implements OnInit {
   loadOptions() {
     this.reloadOptions.next();
   }
+  changeYear(value: string) {
+    this.year.set(value);
+    this.filter.set('');
+    this.page.set(1);
+    this.load();
+    this.loadOptions();
+  }
   changeFilter(value: string) {
     this.filter.set(value);
     this.page.set(1);
@@ -315,10 +367,12 @@ export class BudgetAllocation implements OnInit {
   }
   clearFilters() {
     this.search.setValue('', { emitEvent: false });
+    this.year.set(this.defaultYearValue);
     this.filter.set('');
     this.sectorFilter.set('');
     this.page.set(1);
     this.load();
+    this.loadOptions();
   }
   changePage(value: number) {
     if (value >= 1 && value <= this.totalPages && !this.loading()) {

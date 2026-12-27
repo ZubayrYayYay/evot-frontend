@@ -23,7 +23,12 @@ describe('Reports', () => {
   afterEach(() => http.verify());
   it('loads filtered reports and exports the same filter selection', async () => {
     const f = TestBed.createComponent(Reports);
-    http.expectOne((r) => r.url === '/api/financial-reports/allocations').flush(data);
+    http.expectOne('/api/financial-years/options').flush({
+      years: [
+        { id: 2, year: 2026, name: 'FY 2026', status: 'active', is_current: true, starts_on: '2026-01-01', ends_on: '2026-12-31' },
+      ],
+    });
+    http.expectOne((r) => r.url === '/api/financial-reports/allocations' && r.params.get('fiscal_year') === '2026').flush(data);
     const c = f.componentInstance;
     await Promise.resolve();
     c.quarter = '2';
@@ -44,7 +49,12 @@ describe('Reports', () => {
   });
   it('clears stale figures on report failure and allows retry', async () => {
     const c = TestBed.createComponent(Reports).componentInstance;
-    http.expectOne((r) => r.url === '/api/financial-reports/allocations').flush(data);
+    http.expectOne('/api/financial-years/options').flush({
+      years: [
+        { id: 2, year: 2026, name: 'FY 2026', status: 'active', is_current: true, starts_on: '2026-01-01', ends_on: '2026-12-31' },
+      ],
+    });
+    http.expectOne((r) => r.url === '/api/financial-reports/allocations' && r.params.get('fiscal_year') === '2026').flush(data);
     await Promise.resolve();
     void c.load();
     http

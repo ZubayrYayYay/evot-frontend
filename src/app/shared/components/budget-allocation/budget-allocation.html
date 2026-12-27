@@ -69,6 +69,22 @@
           [formControl]="search"
           [placeholder]="(isVot ? 'VOT code or name' : 'Department name or abbreviation') | t"
       /></label>
+      @if (financialYears().length > 0) {
+        <label class="field"
+          ><span>{{ 'Financial year' | t }}</span
+          ><select
+            class="select"
+            [value]="year()"
+            (change)="changeYear($any($event.target).value)"
+          >
+            @for (fy of financialYears(); track fy.year) {
+              <option [value]="fy.year">
+                {{ fy.year }}@if (fy.is_current) { ({{ 'Current' | t }})} @else if (fy.status === 'locked') { ({{ 'Locked' | t }})} @else if (fy.status === 'closed') { ({{ 'Closed' | t }})}
+              </option>
+            }
+          </select></label
+        >
+      }
       <label class="field"
         ><span>{{ parentName | t }}</span
         ><select
@@ -107,7 +123,7 @@
       <button
         class="btn btn-ghost"
         (click)="clearFilters()"
-        [disabled]="!filter() && !search.value && (isVot || !sectorFilter())"
+        [disabled]="!canClearFilters"
       >
         {{ 'Clear filters' | t }}
       </button>

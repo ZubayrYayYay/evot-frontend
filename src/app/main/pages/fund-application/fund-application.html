@@ -48,7 +48,22 @@
           type="search"
           [formControl]="search"
           [placeholder]="'Application reference or title' | t" /></label
-      ><label class="field"
+      >@if (financialYears().length > 0) {
+        <label class="field"
+          ><span>{{ 'Financial year' | t }}</span
+          ><select
+            class="select"
+            [value]="year()"
+            (change)="changeYear($any($event.target).value)"
+          >
+            @for (fy of financialYears(); track fy.year) {
+              <option [value]="fy.year">
+                {{ fy.year }}@if (fy.is_current) { ({{ 'Current' | t }})} @else if (fy.status === 'locked') { ({{ 'Locked' | t }})} @else if (fy.status === 'closed') { ({{ 'Closed' | t }})}
+              </option>
+            }
+          </select></label
+        >
+      }<label class="field"
         ><span>{{ 'Status' | t }}</span
         ><select
           class="select"
@@ -75,7 +90,7 @@
         </select></label
       ><button
         class="btn btn-ghost"
-        [disabled]="!search.value && !status() && !sectorId()"
+        [disabled]="!canClearFilters"
         (click)="clearFilters()"
       >
         {{ 'Clear filters' | t }}
