@@ -5,6 +5,7 @@ export interface AppRuntime {
   saveReport?: (blob: Blob, name: string) => Promise<void>;
   native: boolean;
   token: string | null;
+  setToken?: (token: string | null, persist?: boolean) => void;
   apiUrl?: string;
   setApiUrl?: (url: string) => void;
   enablePush?: () => Promise<void>;

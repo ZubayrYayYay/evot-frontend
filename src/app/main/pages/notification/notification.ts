@@ -1,5 +1,6 @@
 import { I18N_IMPORTS, I18n } from '../../../shared/i18n/i18n';
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { NotificationService, InboxItem } from '../../../shared/services/notification.service';
 import { AuthService } from '../../../shared/services/auth.service';
@@ -45,6 +46,7 @@ export class Notification {
   }
   constructor() {
     this.load();
+    this.inbox.incoming$.pipe(takeUntilDestroyed()).subscribe(() => this.load(1));
   }
   load(page = this.page) {
     if (this.loading()) return;

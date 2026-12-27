@@ -12,18 +12,22 @@ describe('Login', () => {
     const fixture = TestBed.createComponent(Login),
       c = fixture.componentInstance;
     fixture.detectChanges();
-    c.loginForm.setValue({ email: 'test@example.test', password: 'legacy' });
+    c.loginForm.setValue({ email: 'test@example.test', password: 'legacy', remember: true });
     expect(c.loginForm.valid).toBe(true);
     c.onSubmit();
     c.onSubmit();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/sanctum/csrf-cookie').flush(null);
-    http
-      .expectOne('/api/auth/session')
-      .flush(
-        { message: 'Check your email and password.' },
-        { status: 401, statusText: 'Unauthorized' },
-      );
+    const loginReq = http.expectOne('/api/auth/session');
+    expect(loginReq.request.body).toEqual({
+      email: 'test@example.test',
+      password: 'legacy',
+      remember: true,
+    });
+    loginReq.flush(
+      { message: 'Check your email and password.' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
     fixture.detectChanges();
     expect(c.submitting).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Check your email and password.');

@@ -39,6 +39,15 @@ function initialUrl() {
     }
   }
 }
+const TOKEN_KEY = 'evot-native-token';
+function initialToken(): string | null {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    return localStorage.getItem(TOKEN_KEY) || null;
+  } catch {
+    return null;
+  }
+}
 export const nativeRuntime: AppRuntime = {
   saveReport: async (blob, name) => {
     const data = await new Promise<string>((resolve, reject) => {
@@ -60,12 +69,21 @@ export const nativeRuntime: AppRuntime = {
     });
   },
   native: Capacitor.isNativePlatform(),
-  token: null,
+  token: initialToken(),
+  setToken: (token, persist = false) => {
+    nativeRuntime.token = token;
+    try {
+      if (token && persist) localStorage.setItem(TOKEN_KEY, token);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // Storage may be unavailable in restricted contexts.
+    }
+  },
   apiUrl: initialUrl(),
   setApiUrl: (value) => {
     nativeRuntime.apiUrl = validUrl(value);
     localStorage.setItem('evot-api-url', nativeRuntime.apiUrl);
-    nativeRuntime.token = null;
+    nativeRuntime.setToken?.(null);
   },
 };
 export const nativeApiInterceptor: HttpInterceptorFn = (request, next) => {

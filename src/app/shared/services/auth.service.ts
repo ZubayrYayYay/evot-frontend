@@ -64,18 +64,32 @@ export class AuthService {
     ).pipe(switchMap(() => this.http.post<{ message: string }>('/api/auth/' + action, payload)));
   }
 
-  login(credentials: { email: string; password: string }) {
+  login(credentials: { email: string; password: string; remember?: boolean }) {
+    const payload = {
+      email: credentials.email,
+      password: credentials.password,
+      remember: Boolean(credentials.remember),
+    };
     if (this.runtime.native)
       return this.http
-        .post<{ user: SessionUser; access_token: string; settings?: SessionSettings }>('/api/auth/login', credentials)
+        .post<{ user: SessionUser; access_token: string; settings?: SessionSettings }>(
+          '/api/auth/login',
+          payload,
+        )
         .pipe(
           tap(({ user, access_token, settings }) => {
-            this.runtime.token = access_token;
+            if (this.runtime.setToken) this.runtime.setToken(access_token, payload.remember);
+            else this.runtime.token = access_token;
             this.acceptUser(user, settings);
           }),
         );
     return this.http.get('/sanctum/csrf-cookie').pipe(
-      switchMap(() => this.http.post<{ user: SessionUser; settings?: SessionSettings }>('/api/auth/session', credentials)),
+      switchMap(() =>
+        this.http.post<{ user: SessionUser; settings?: SessionSettings }>(
+          '/api/auth/session',
+          payload,
+        ),
+      ),
       tap(({ user, settings }) => this.acceptUser(user, settings)),
     );
   }
@@ -111,7 +125,8 @@ export class AuthService {
     return this.http.post<void>('/api/auth/logout', {}).pipe(
       tap(() => {
         this.user.set(null);
-        this.runtime.token = null;
+        if (this.runtime.setToken) this.runtime.setToken(null);
+        else this.runtime.token = null;
         void this.runtime.disablePush?.().catch(() => {});
       }),
     );
