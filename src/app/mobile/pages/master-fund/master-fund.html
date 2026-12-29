@@ -13,7 +13,7 @@
       aria-label="Tahun Kewangan"
     >
       @for (fy of financialYears; track fy.year) {
-        <option [value]="fy.year">
+        <option [value]="fy.year" [selected]="selectedYear === '' + fy.year">
           FY {{ fy.year }}@if (fy.is_current) { (Semasa)} @else if (fy.status === 'locked') { (Dikunci)} @else if (fy.status === 'closed') { (Ditutup)}
         </option>
       }
