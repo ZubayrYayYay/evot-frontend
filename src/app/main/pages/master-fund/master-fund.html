@@ -56,7 +56,7 @@
           (change)="changeYear($any($event.target).value)"
         >
           @for (fy of filterYears; track fy.year) {
-            <option [value]="fy.year">
+            <option [value]="fy.year" [selected]="year() === '' + fy.year">
               {{ fy.year }}@if (fy.is_current) { ({{ 'Current' | t }})} @else if (fy.status === 'locked') { ({{ 'Locked' | t }})} @else if (fy.status === 'closed') { ({{ 'Closed' | t }})}
             </option>
           }

@@ -8,6 +8,7 @@ import { AuthService } from '../../../shared/services/auth.service';
 const fund = { id: 1, name: 'Operating budget', code: 'MF-2026', source: 'Synthetic grant', fiscal_year: 2026, total_amount: '1000.00', allocated_amount: '300.00', remaining_balance: '700.00', status: 'active' as const, description: null, vot_allocations_count: 1 };
 const yearOptions = {
   years: [
+    { id: 3, year: 2027, name: 'FY 2027', status: 'active' as const, is_current: false, starts_on: '2027-01-01', ends_on: '2027-12-31' },
     { id: 2, year: 2026, name: 'FY 2026', status: 'active' as const, is_current: true, starts_on: '2026-01-01', ends_on: '2026-12-31' },
     { id: 1, year: 2025, name: 'FY 2025', status: 'closed' as const, is_current: false, starts_on: '2025-01-01', ends_on: '2025-12-31' },
   ],
@@ -63,17 +64,22 @@ describe('MasterFund', () => {
     component.openCreateModal();
     fixture.detectChanges();
 
-    expect(component.fundForm.controls.fiscal_year.value).toBe(2026);
+    expect(fixture.componentInstance.fundForm.controls.fiscal_year.value).toBe(2026);
+    const filterSelect: HTMLSelectElement | null = fixture.nativeElement.querySelector('section.fund-panel select');
+    expect(filterSelect?.value).toBe('2025');
     const dialogSelect: HTMLSelectElement | null = fixture.nativeElement.querySelector('#fundDialog select[formControlName="fiscal_year"], dialog select[formControlName="fiscal_year"]');
     expect(dialogSelect).not.toBeNull();
     const options = Array.from(dialogSelect!.options);
-    expect(options.length).toBe(2);
+    expect(options.length).toBe(3);
     expect(options[0].disabled).toBe(false);
-    expect(options[1].disabled).toBe(true);
+    expect(options[1].disabled).toBe(false);
+    expect(options[2].disabled).toBe(true);
 
     component.clearFilters();
     http.expectOne(request => request.url === '/api/master-funds' && request.params.get('fiscal_year') === '2026').flush(response);
+    fixture.detectChanges();
     expect(component.year()).toBe('2026');
+    expect(filterSelect?.value).toBe('2026');
   });
   it('debounces search and cancels superseded requests', async () => {
     vi.useFakeTimers();
